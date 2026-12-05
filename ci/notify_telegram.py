@@ -135,8 +135,10 @@ def main() -> int:
 
     status = env("BUILD_STATUS", "failure").lower()
     post_json(token, "sendMessage", {"chat_id": chat_id, "text": build_message(status)})
+    print(f"Telegram: {status} report sent.")
 
     if env("SEND_FILES", "true").lower() == "false":
+        print("Telegram: attachments off (SEND_FILES=false).")
         return 0
 
     notes = []
@@ -150,6 +152,7 @@ def main() -> int:
             continue
         try:
             send_document(token, chat_id, path, f"{env('APP_NAME', 'App')} {env('VERSION_NAME')} · {path.name}")
+            print(f"Telegram: attached {path.name} ({size / 1048576:.1f} MB).")
         except (urllib.error.URLError, RuntimeError, OSError) as error:
             notes.append(f"Could not send {path.name}: {error}")
 
