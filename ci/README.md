@@ -72,3 +72,21 @@ bash ci/ios_build.sh upload      # uploads to App Store Connect: only when you m
 
 `BUILD_NUMBER_OVERRIDE` is read only by `info`; later steps use the build number it recorded in
 `build/ci/build_info.env`.
+
+## Store Check, build numbers, release notes and tags
+
+- **Store Check** (runs before any build minute is spent): `ci/store_preflight.sh` runs `ci/store_check.rb`, which
+  reads, read-only, every build number Google Play (all uploaded bundles/APKs) and App Store Connect (needs the
+  Jenkins file credential `app-store-connect-api-key`) already have. `ci/pick_build_number.py` then picks:
+  `BUILD_NUMBER_OVERRIDE` if set; else with `AUTO_BUILD_NUMBER` (default on) the highest of the number in the code
+  and each store's highest + 1; else the number in the code. A requested upload that the store would refuse
+  (number already used, or an App Store version not above the live one) stops the build here.
+  Only the Jenkins workspace uses the picked number; the repo is never edited.
+- **Release notes**: `ci/release_notes.py` writes "What's new" (the app's changelog when there is one, else the
+  commit subjects since the last release tag, without ci/chore/docs commits) for Google Play and the Telegram report.
+- **Tags**: after a store upload `ci/tag_release.sh` tags the commit (`<app>-<android|ios>-v<version>-<build>`) and
+  pushes the tag. A failed push is only noted in the report.
+- **App Store Connect API key** (`app-store-connect-api-key`, fastlane JSON with `key_id`, `issuer_id`, `key`):
+  when present, uploads sign in with it (`ci/asc_key.sh`) instead of the Apple ID in Xcode.
+- **Failure reports** include the last console lines once the script approvals for `RunWrapper.getRawBuild` and
+  `Run.getLog(int)` are approved in Manage Jenkins > In-process Script Approval.

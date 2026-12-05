@@ -15,6 +15,9 @@ Optional:
   FAILED_STAGE, FAILURE_REASON,
   ANDROID_RESULT, IOS_RESULT, PLAY_RESULT, APPSTORE_RESULT   (free text, one line each)
   CHANGELOG                              (literal \n allowed)
+  NOTES                                  extra report lines (literal \n allowed), e.g. how the build number was picked
+  RELEASE_TAG                            git tag pushed for a store upload
+  LOG_TAIL_FILE                          file with the last console lines; shown when the build did not succeed
   ATTACH_FILES                           newline- or ';'-separated paths to send
   SEND_FILES                             "false" to skip attachments
 """
@@ -32,6 +35,7 @@ from pathlib import Path
 # Bot API upload limit is 50 MB; keep a margin for the multipart overhead.
 TELEGRAM_MAX_UPLOAD_BYTES = 49 * 1024 * 1024
 MESSAGE_LIMIT = 4000
+LOG_TAIL_CHARS = 1500
 HTTP_TIMEOUT_SECONDS = 300
 
 STATUS_HEADLINE = {
@@ -96,6 +100,8 @@ def build_message(status: str) -> str:
         lines.append(f"Branch: {branch or '?'}" + (f" @ {commit}" if commit else ""))
     if env("BUILD_NUMBER"):
         lines.append(f"Jenkins: #{env('BUILD_NUMBER')}")
+    if env("RELEASE_TAG"):
+        lines.append(f"Tag: {env('RELEASE_TAG')}")
 
     for label, var in (
         ("Android", "ANDROID_RESULT"),
@@ -112,13 +118,39 @@ def build_message(status: str) -> str:
         if env("FAILURE_REASON"):
             lines.append(f"Reason: {env('FAILURE_REASON')}")
 
+    notes = env("NOTES").replace("\\n", "\n")
+    if notes:
+        lines += [""] + [line for line in notes.splitlines() if line.strip()]
+
     changelog = env("CHANGELOG").replace("\\n", "\n")
     if changelog and status == "success":
         lines += ["", "What's new:", changelog]
 
     if env("BUILD_URL"):
         lines += ["", f"Log: {env('BUILD_URL')}console"]
-    return "\n".join(lines)[:MESSAGE_LIMIT]
+    message = "\n".join(lines)
+
+    tail = log_tail() if status != "success" else ""
+    if tail:
+        room = MESSAGE_LIMIT - len(message) - 30
+        if room > 200:
+            message += "\n\nLast log lines:\n" + tail[-room:]
+    return message[:MESSAGE_LIMIT]
+
+
+def log_tail() -> str:
+    """Last console lines, without Jenkins' timestamp prefixes and blank lines."""
+    path = Path(env("LOG_TAIL_FILE")) if env("LOG_TAIL_FILE") else None
+    if not path or not path.is_file():
+        return ""
+    lines = []
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if line.startswith("[") and "] " in line[:40]:
+            line = line.split("] ", 1)[1]
+        if line and not line.startswith("[Pipeline]"):
+            lines.append(line)
+    return "\n".join(lines)[-LOG_TAIL_CHARS:]
 
 
 def attachment_paths() -> list[Path]:

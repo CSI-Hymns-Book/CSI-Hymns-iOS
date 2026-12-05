@@ -7,6 +7,7 @@
 #   bash ci/ios_build.sh test      run the swiftc logic checks in scripts/ (no simulator)
 #   bash ci/ios_build.sh archive   xcodebuild archive (Release, generic iOS device)
 #   bash ci/ios_build.sh export    export a signed App Store IPA, verify it, copy it to build/ci/artifacts
+#   bash ci/ios_build.sh set-build N   use build number N (picked by the Store Check stage) from here on
 #   bash ci/ios_build.sh upload    export again with destination=upload (App Store Connect / TestFlight)
 #   bash ci/ios_build.sh package   zip the dSYMs next to the IPA
 #
@@ -282,8 +283,19 @@ cmd_export() {
     echo "IPA: $ipa_path ($ipa_mb MB)"
 }
 
+cmd_set_build() {
+    load_info
+    local code="${1:-}"
+    printf '%s' "$code" | grep -Eq '^[0-9]+$' || die "set-build needs a whole number, got '$code'."
+    sed -i '' -E "s/^BUILD_CODE=.*/BUILD_CODE=$code/" "$INFO_FILE"
+    echo "Build number for this build: $code (project has $PROJECT_BUILD_CODE)"
+}
+
 cmd_upload() {
     load_info
+    # App Store Connect API key when Jenkins has one (ASC_API_KEY), else the Apple ID signed into Xcode.
+    # shellcheck disable=SC1091
+    . ci/asc_key.sh
     [ -d "$ARCHIVE_PATH" ] || die "$ARCHIVE_PATH is missing; run 'bash ci/ios_build.sh archive' first."
     rm -rf "$UPLOAD_DIR"
     echo "Uploading $VERSION_NAME ($BUILD_CODE) to App Store Connect (TestFlight; not submitted for review)..."
@@ -291,7 +303,8 @@ cmd_upload() {
         -archivePath "$ARCHIVE_PATH" \
         -exportPath "$UPLOAD_DIR" \
         -exportOptionsPlist ci/ExportOptions-upload.plist \
-        -allowProvisioningUpdates
+        -allowProvisioningUpdates \
+        ${ASC_AUTH_ARGS[@]+"${ASC_AUTH_ARGS[@]}"}
 }
 
 cmd_package() {
@@ -310,7 +323,8 @@ case "${1:-}" in
     test) cmd_test ;;
     archive) cmd_archive ;;
     export) cmd_export ;;
+    set-build) cmd_set_build "${2:-}" ;;
     upload) cmd_upload ;;
     package) cmd_package ;;
-    *) die "usage: bash ci/ios_build.sh info|test|archive|export|upload|package" ;;
+    *) die "usage: bash ci/ios_build.sh info|test|archive|export|set-build N|upload|package" ;;
 esac
