@@ -23,6 +23,8 @@ public struct SettingsView: View {
     
     @State private var showAdminControls = false
     @State private var showAdminEntry = false
+    @State private var season = SeasonService.shared
+    @Environment(\.seasonDay) private var seasonDay
     
     public init() {}
     
@@ -38,6 +40,13 @@ public struct SettingsView: View {
             }
             
             List {
+                // Season header (iOS stand-in for the Android drawer header); only while a season is themed.
+                if seasonDay != nil {
+                    Section { SeasonDrawerHeader() }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
+                
                 // Profile Header card
                 Section {
                     profileCard
@@ -92,6 +101,8 @@ public struct SettingsView: View {
                         }
                         .tint(theme.accentColor)
                     }
+                    
+                    seasonRows
                     
                     Picker(
                         selection: $midiInstrumentId,
@@ -296,6 +307,26 @@ public struct SettingsView: View {
     }
     
     // MARK: - Bindings
+    
+    /// "Season theme" switch, plus "Scene animation" (shares the effects level) while Christmas is off.
+    @ViewBuilder private var seasonRows: some View {
+        Toggle(isOn: Binding(get: { season.userEnabled }, set: { season.setUserEnabled($0) })) {
+            settingsRowLabel(title: "Season theme",
+                             subtitle: season.userEnabled ? "Automatic · Lent to Pentecost" : "Off",
+                             iconName: "leaf")
+        }
+        .tint(theme.accentColor)
+        if season.userEnabled && !christmas.isChristmasTime {
+            Picker(selection: effectsBinding) {
+                Text("Off").tag(FestiveEffectsLevel.off)
+                Text("Gentle").tag(FestiveEffectsLevel.gentle)
+            } label: {
+                settingsRowLabel(title: "Scene animation",
+                                 subtitle: "\(festive.level.label) · Off keeps a still picture and saves battery",
+                                 iconName: "sparkles")
+            }
+        }
+    }
     
     private var effectsBinding: Binding<FestiveEffectsLevel> {
         Binding(get: { festive.level }, set: { festive.level = $0 })

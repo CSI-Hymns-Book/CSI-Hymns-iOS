@@ -14,6 +14,7 @@ public struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let festive = FestiveAmbience.shared
     private let handoff = CarolHandoff.shared
+    private let season = SeasonService.shared
     
     public init() {}
     
@@ -29,6 +30,11 @@ public struct RootTabView: View {
                 if christmasMode.isChristmasTime {
                     ChristmasLandingView(selectedTab: $selectedTab)
                         .transition(.festiveStay)
+                        .zIndex(0)
+                } else if let seasonDay = season.day {
+                    // Lent to Pentecost: the season home replaces the normal home (Christmas always wins).
+                    SeasonLandingView(day: seasonDay, selectedTab: $selectedTab)
+                        .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .leading)))
                         .zIndex(0)
                 } else {
                     HomeSelectorView(selectedTab: $selectedTab)
@@ -191,7 +197,11 @@ public struct RootTabView: View {
             }
         }
         .modifier(FestiveRootModifier(isChristmas: christmasMode.isChristmasTime))
-        .onChange(of: scenePhase, initial: true) { _, phase in updateMotion(phase: phase) }
+        .environment(\.seasonDay, christmasMode.isChristmasTime ? nil : season.day)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { season.refreshDate() }
+            updateMotion(phase: phase)
+        }
         .onChange(of: christmasMode.isChristmasTime) { _, _ in updateMotion(phase: scenePhase) }
         .onChange(of: handoff.openRequest) { _, _ in
             // A partner app (YKC One) asked for the Carols book: close anything on top, show it.
@@ -204,7 +214,8 @@ public struct RootTabView: View {
             activeAnnouncement = await AnnouncementsService.shared.getActiveUndismissedBroadcast()
             await navigationManager.syncMangaloreFromConfig()
             // Only skip the chooser when Mangalore is explicitly off — missing/failed fetch must not jump into CSI Hymns.
-            if AppConfigService.shared.config.isMangaloreHymnsEnabled == false {
+            // The season home stays: it is the home whether or not M.T. hymns are enabled.
+            if AppConfigService.shared.config.isMangaloreHymnsEnabled == false, season.day == nil {
                 navigationManager.activeSection = .csi
             }
         }

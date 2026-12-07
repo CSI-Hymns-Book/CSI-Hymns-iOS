@@ -21,6 +21,13 @@
 			remoteGlobalIDString = F58F5B042FB9AE3100861475;
 			remoteInfo = "CSI Hymns Watch App";
 		};
+		F58F5C072FB9AE3100861475 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F58F598D2FB9AA2800861475 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F58F59942FB9AA2800861475;
+			remoteInfo = "CSI Hymns App";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -40,6 +47,7 @@
 /* Begin PBXFileReference section */
 		F58F59952FB9AA2800861475 /* CSI Hymns App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "CSI Hymns App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F58F5B022FB9AE3100861475 /* CSI Hymns Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "CSI Hymns Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F58F5C022FB9AE3100861475 /* CSI Hymns AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "CSI Hymns AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -66,6 +74,11 @@
 			path = "CSI Hymns Watch App";
 			sourceTree = "<group>";
 		};
+		F58F5C032FB9AE3100861475 /* CSI Hymns AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "CSI Hymns AppTests";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +99,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F58F5C052FB9AE3100861475 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -94,6 +114,7 @@
 			children = (
 				F58F5B062FB9AE3100861475 /* CSI Hymns Watch App */,
 				F58F59972FB9AA2800861475 /* CSI Hymns App */,
+				F58F5C032FB9AE3100861475 /* CSI Hymns AppTests */,
 				F58F59962FB9AA2800861475 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +124,7 @@
 			children = (
 				F58F5B022FB9AE3100861475 /* CSI Hymns Watch App.app */,
 				F58F59952FB9AA2800861475 /* CSI Hymns App.app */,
+				F58F5C022FB9AE3100861475 /* CSI Hymns AppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -157,6 +179,27 @@
 			productReference = F58F5B022FB9AE3100861475 /* CSI Hymns Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F58F5C012FB9AE3100861475 /* CSI Hymns AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F58F5C092FB9AE3100861475 /* Build configuration list for PBXNativeTarget "CSI Hymns AppTests" */;
+			buildPhases = (
+				F58F5C042FB9AE3100861475 /* Sources */,
+				F58F5C052FB9AE3100861475 /* Frameworks */,
+				F58F5C062FB9AE3100861475 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F58F5C082FB9AE3100861475 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				F58F5C032FB9AE3100861475 /* CSI Hymns AppTests */,
+			);
+			name = "CSI Hymns AppTests";
+			productName = "CSI Hymns AppTests";
+			productReference = F58F5C022FB9AE3100861475 /* CSI Hymns AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -177,6 +220,10 @@
 					};
 					F58F5B042FB9AE3100861475 = {
 						CreatedOnToolsVersion = 26.0.1;
+					};
+					F58F5C012FB9AE3100861475 = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = F58F59942FB9AA2800861475;
 					};
 				};
 			};
@@ -200,6 +247,7 @@
 			targets = (
 				F58F5B042FB9AE3100861475 /* CSI Hymns Watch App */,
 				F58F59942FB9AA2800861475 /* CSI Hymns App */,
+				F58F5C012FB9AE3100861475 /* CSI Hymns AppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -213,6 +261,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F58F5B0B2FB9AE3100861475 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F58F5C062FB9AE3100861475 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -236,6 +291,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F58F5C042FB9AE3100861475 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -243,6 +305,11 @@
 			isa = PBXTargetDependency;
 			target = F58F5B042FB9AE3100861475 /* CSI Hymns Watch App */;
 			targetProxy = F58F5B032FB9AE3100861475 /* PBXContainerItemProxy */;
+		};
+		F58F5C082FB9AE3100861475 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F58F59942FB9AA2800861475 /* CSI Hymns App */;
+			targetProxy = F58F5C072FB9AE3100861475 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -371,7 +438,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "CSI Hymns App/CSI Hymns App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_TEAM = 6854RXDB8K;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -395,7 +462,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 6.1.0;
+				MARKETING_VERSION = 6.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.reyzie.hymns;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -420,7 +487,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = "CSI Hymns App/CSI Hymns App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_TEAM = 6854RXDB8K;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -445,7 +512,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 6.1.0;
+				MARKETING_VERSION = 6.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.reyzie.hymns;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -469,7 +536,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_TEAM = 6854RXDB8K;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -480,7 +547,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 6.1.0;
+				MARKETING_VERSION = 6.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.reyzie.hymns.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -504,7 +571,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_TEAM = 6854RXDB8K;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -515,7 +582,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 6.1.0;
+				MARKETING_VERSION = 6.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.reyzie.hymns.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -529,6 +596,50 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		F58F5C0A2FB9AE3100861475 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.reyzie.hymns.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CSI Hymns App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CSI Hymns App";
+			};
+			name = Debug;
+		};
+		F58F5C0B2FB9AE3100861475 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.reyzie.hymns.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CSI Hymns App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CSI Hymns App";
 			};
 			name = Release;
 		};
@@ -558,6 +669,15 @@
 			buildConfigurations = (
 				F58F5B0C2FB9AE3100861475 /* Debug */,
 				F58F5B0D2FB9AE3100861475 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F58F5C092FB9AE3100861475 /* Build configuration list for PBXNativeTarget "CSI Hymns AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F58F5C0A2FB9AE3100861475 /* Debug */,
+				F58F5C0B2FB9AE3100861475 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

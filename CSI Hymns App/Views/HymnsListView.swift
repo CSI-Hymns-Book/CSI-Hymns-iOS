@@ -419,6 +419,8 @@ public struct HymnsListView: View {
                     .festiveFrameIf(festive)
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
+                .seasonTopStrip()
+                .seasonToolbarBadge()
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .csiGlassNavigationBar(theme: theme)

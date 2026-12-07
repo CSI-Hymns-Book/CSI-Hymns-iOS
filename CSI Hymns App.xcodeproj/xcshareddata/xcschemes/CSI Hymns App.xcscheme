@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "2600"
+   LastUpgradeVersion = "2720"
    version = "1.8">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -30,6 +30,18 @@
       shouldUseLaunchSchemeArgsEnv = "YES"
       shouldAutocreateTestPlan = "YES"
       queueDebuggingEnabled = "NO">
+      <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F58F5C012FB9AE3100861475"
+               BuildableName = "CSI Hymns AppTests.xctest"
+               BlueprintName = "CSI Hymns AppTests"
+               ReferencedContainer = "container:CSI Hymns App.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Release"
