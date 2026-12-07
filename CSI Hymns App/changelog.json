@@ -1,7 +1,7 @@
 [
     {
         "title": "Lent to Pentecost Season Theme, Christmas Order of Service & Carol Credits ✝️🎄",
-        "version": "6.1.2",
+        "version": "6.1.3",
         "date": "07-12-2026",
         "changes": [
             "NEW Lent to Pentecost season theme: a painted scene for each season (the Lenten road, Good Friday, the tomb at Easter dawn, Emmaus, breakfast by the sea and the Ascension) with season colours across the app",
@@ -9,7 +9,7 @@
             "NEW Season theme and scene animation in Settings; the scene stays still in Low Power Mode",
             "NEW Order of Service is back on the Christmas home, a third card beside Hymns and Keerthane, with an animated book icon",
             "NEW Carol credits: add \"Lyrics Composition By\" and \"Music Composition By\" when adding or editing a carol, shown right under the title",
-            "IMPROVED App version now matches the Android app (6.1.2) so both stay in step",
+            "IMPROVED App version now matches the Android app (6.1.3) so both stay in step",
             "Thank you for using CSI Hymns! Report any issues from the app or Settings"
         ]
     },
