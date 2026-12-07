@@ -1,0 +1,4 @@
+# Only for ci/store_check.rb (App Store Connect build numbers); the app itself has no Ruby dependencies.
+source "https://rubygems.org"
+
+gem "fastlane", "~> 2.225"

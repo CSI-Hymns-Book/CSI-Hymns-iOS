@@ -1236,7 +1236,15 @@ struct AdminConfigManagerView: View {
     @State private var midiKeerthanesRanges = ""
     @State private var disableOggFallback = ""
     @State private var audioBackupUrl = ""
+    @State private var midiRefreshVersion = ""
     @State private var masterRootPasscode = ""
+    /// Bumped by 1 on each "Force Christmas config push". Never part of the general save, so saving
+    /// other config can not write a stale value back.
+    @State private var christmasForcePushVersion = 0
+    @State private var showForcePushConfirm = false
+    // Season theme (Lent to Pentecost); written on their own, like the Christmas push.
+    @State private var seasonMode: SeasonMode = .auto
+    @State private var seasonForcePushVersion = 0
     
     var body: some View {
         Form {
@@ -1244,6 +1252,7 @@ struct AdminConfigManagerView: View {
                 Toggle("Local Override Mode", isOn: $localOverride)
                     .onChange(of: localOverride) { _, newValue in
                         UserDefaults.standard.set(newValue, forKey: "admin_local_override")
+                        SeasonService.shared.localConfigChanged()
                     }
                 Text("When enabled, saves config changes only to this device.")
                     .font(.caption)
@@ -1252,6 +1261,22 @@ struct AdminConfigManagerView: View {
             
             Section(header: Text("Feature Flags")) {
                 Toggle("Christmas Time Mode", isOn: $isChristmasTime)
+                Button {
+                    showForcePushConfirm = true
+                } label: {
+                    Label("Force Christmas config push", systemImage: "gift")
+                }
+                .disabled(isSaving || localOverride)
+                Text(localOverride
+                     ? "Turn off Local Override Mode to force a push to every phone."
+                     : "Current push version: \(christmasForcePushVersion). Save the Christmas toggle first; the push applies the saved server value.")
+                    .font(.caption).foregroundColor(.gray)
+                SeasonModeRow(current: seasonMode) { mode in
+                    saveSeason(SeasonConfig.modeKey, .string(mode.storageValue), mode.storageValue) { seasonMode = mode }
+                }
+                .disabled(isSaving)
+                ForceSeasonPushRow(currentVersion: seasonForcePushVersion) { next in forceSeasonPush(next) }
+                    .disabled(isSaving)
                 Toggle("Mangalore Hymns Enabled", isOn: $isMangaloreHymnsEnabled)
                 Toggle("Page Flip View Visible", isOn: $pageFlipVisible)
                 Toggle("Presenter Mode (FreeShow export, admins only)", isOn: $presenterModeEnabled)
@@ -1271,6 +1296,16 @@ struct AdminConfigManagerView: View {
                 TextField("MIDI Keerthanes Ranges", text: $midiKeerthanesRanges)
                 TextField("Disable OGG Fallback (hymns|keerthane|both)", text: $disableOggFallback)
                 TextField("Audio Backup URL", text: $audioBackupUrl)
+                Button {
+                    // A new version makes every device re-download tunes and the tune list.
+                    midiRefreshVersion = String(Int(Date().timeIntervalSince1970))
+                    saveConfig()
+                } label: {
+                    Label("Force push MIDI updates", systemImage: "arrow.triangle.2.circlepath")
+                }
+                if !midiRefreshVersion.isEmpty {
+                    Text("Current refresh version: \(midiRefreshVersion)").font(.caption).foregroundColor(.gray)
+                }
             }
             
             Section(header: Text("Force Update Policies")) {
@@ -1284,7 +1319,7 @@ struct AdminConfigManagerView: View {
             }
             
             Section(header: Text("Administration")) {
-                Text("JSON object: email → roles array. Roles: admin, lyrics, pr_manager, app_config, tune_meter_view. Saved as jsonb object.")
+                Text("JSON object: email → roles array. Roles: admin, lyrics, pr_manager, app_config, tune_meter_view, media_control (Presenter Mode). Saved as jsonb object.")
                     .font(.caption)
                     .foregroundColor(.gray)
                 TextField("Admin emails / roles JSON", text: $adminEmails, axis: .vertical)
@@ -1310,6 +1345,12 @@ struct AdminConfigManagerView: View {
             }
         }
         .navigationTitle("Configuration Manager")
+        .alert("Force Christmas config push?", isPresented: $showForcePushConfirm) {
+            Button("Cancel", role: .cancel) { }
+            Button("Force push") { forceChristmasPush() }
+        } message: {
+            Text("Every phone will be set to the server's Christmas value once, overriding what users chose. Users can still change it afterwards.")
+        }
         .alert("Saved", isPresented: $saveSuccess) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -1340,7 +1381,9 @@ struct AdminConfigManagerView: View {
             
             var dict: [String: Any] = [:]
             for row in rows {
-                if let b = row.value.boolValue {
+                if row.key == AppConfigKeys.christmasForcePushVersion || row.key == SeasonConfig.forcePushVersionKey {
+                    dict[row.key] = row.value.intValue ?? 0
+                } else if let b = row.value.boolValue {
                     dict[row.key] = b
                 } else {
                     dict[row.key] = row.value.stringValue
@@ -1378,7 +1421,67 @@ struct AdminConfigManagerView: View {
         midiKeerthanesRanges = dict["midi_keerthanes_ranges"] as? String ?? ""
         disableOggFallback = dict["disable_ogg_fallback"] as? String ?? ""
         audioBackupUrl = dict["audio_backup_url"] as? String ?? ""
+        midiRefreshVersion = dict["midi_refresh_version"] as? String ?? ""
         masterRootPasscode = dict["master_root_passcode"] as? String ?? ""
+        christmasForcePushVersion = dict[AppConfigKeys.christmasForcePushVersion] as? Int ?? 0
+        seasonMode = SeasonMode.parse(dict[SeasonConfig.modeKey] as? String)
+        seasonForcePushVersion = dict[SeasonConfig.forcePushVersionKey] as? Int ?? 0
+    }
+    
+    /// Saves one season key on its own (locally in Local Override Mode), then updates the screen.
+    private func saveSeason(_ key: String, _ value: ConfigVal, _ localValue: Any, onSaved: @escaping () -> Void) {
+        isSaving = true
+        Task {
+            do {
+                try await SeasonAdminStore.save(key: key, value: value, localValue: localValue, localOverride: localOverride)
+                onSaved()
+            } catch {
+                print("AdminConfigManagerView: Saving \(key) failed: \(error)")
+            }
+            isSaving = false
+        }
+    }
+    
+    /// Bumps `season_force_push_version`; on the server it never goes below the live value.
+    private func forceSeasonPush(_ requested: Int) {
+        isSaving = true
+        Task {
+            var next = requested
+            if !localOverride, let live = try? await SeasonAdminStore.liveForcePushVersion() {
+                next = max(live + 1, requested)
+            }
+            isSaving = false
+            saveSeason(SeasonConfig.forcePushVersionKey, .int(next), next) { seasonForcePushVersion = next }
+        }
+    }
+    
+    /// Bumps `christmas_force_push_version` by one on the server. Reads the live value first so a
+    /// stale screen can not move the version backwards, and writes only this key.
+    private func forceChristmasPush() {
+        guard !localOverride else { return }
+        isSaving = true
+        Task {
+            #if canImport(Supabase)
+            let client = SupabaseService.instance.client
+            do {
+                let rows: [AppConfigRow] = try await client.from("app_config")
+                    .select("key, value")
+                    .eq("key", value: AppConfigKeys.christmasForcePushVersion)
+                    .execute()
+                    .value
+                let next = max(rows.first?.value.intValue ?? 0, christmasForcePushVersion) + 1
+                try await client.from("app_config")
+                    .upsert(ConfigRow(key: AppConfigKeys.christmasForcePushVersion, value: .int(next)), onConflict: "key")
+                    .execute()
+                await MainActor.run { christmasForcePushVersion = next }
+                await AppConfigService.shared.refresh()
+                await ChristmasModeService.shared.loadChristmasConfig()
+            } catch {
+                print("AdminConfigManagerView: Force Christmas push failed: \(error)")
+            }
+            #endif
+            await MainActor.run { isSaving = false }
+        }
     }
     
     private func saveConfig() {
@@ -1408,11 +1511,15 @@ struct AdminConfigManagerView: View {
             "midi_keerthanes_ranges": midiKeerthanesRanges,
             "disable_ogg_fallback": disableOggFallback,
             "audio_backup_url": audioBackupUrl,
+            "midi_refresh_version": midiRefreshVersion,
             "master_root_passcode": masterRootPasscode
         ]
         
         Task {
             if localOverride {
+                let saved = UserDefaults.standard.data(forKey: "admin_local_config")
+                    .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                let dict = SeasonConfig.keepingSeasonKeys(of: saved, in: dict)
                 if let data = try? JSONSerialization.data(withJSONObject: dict, options: []) {
                     UserDefaults.standard.set(data, forKey: "admin_local_config")
                 }
@@ -1442,6 +1549,14 @@ struct AdminConfigManagerView: View {
                             valObj = .string(v as? String ?? "")
                         }
                         
+                        if k == "midi_refresh_version" {
+                            // New key: update-only would silently do nothing, so insert-or-update.
+                            if midiRefreshVersion.isEmpty { continue }
+                            try await client.from("app_config")
+                                .upsert(ConfigRow(key: k, value: valObj), onConflict: "key")
+                                .execute()
+                            continue
+                        }
                         try await client.from("app_config")
                             .update(["value": valObj])
                             .eq("key", value: k)
@@ -1461,6 +1576,11 @@ struct AdminConfigManagerView: View {
             }
         }
     }
+}
+
+struct ConfigRow: Encodable {
+    let key: String
+    let value: ConfigVal
 }
 
 enum ConfigVal: Encodable {

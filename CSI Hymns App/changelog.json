@@ -1,5 +1,33 @@
 [
     {
+        "title": "Lent to Pentecost Season Theme, Christmas Order of Service & Carol Credits ✝️🎄",
+        "version": "6.1.3",
+        "date": "07-12-2026",
+        "changes": [
+            "NEW Lent to Pentecost season theme: a painted scene for each season (the Lenten road, Good Friday, the tomb at Easter dawn, Emmaus, breakfast by the sea and the Ascension) with season colours across the app",
+            "NEW Easter Day and Ascension Day open with a one-time scene; tap the picture to skip it",
+            "NEW Season theme and scene animation in Settings; the scene stays still in Low Power Mode",
+            "NEW Order of Service is back on the Christmas home, a third card beside Hymns and Keerthane, with an animated book icon",
+            "NEW Carol credits: add \"Lyrics Composition By\" and \"Music Composition By\" when adding or editing a carol, shown right under the title",
+            "IMPROVED App version now matches the Android app (6.1.3) so both stay in step",
+            "Thank you for using CSI Hymns! Report any issues from the app or Settings"
+        ]
+    },
+    {
+        "title": "A Christmas to Remember: Snow, Secrets & Community Carols 🎄❄️",
+        "version": "5.3.0",
+        "date": "23-11-2026",
+        "changes": [
+            "NEW Christmas home — a starlit Bethlehem scene with a garland, a bell to ring and a countdown to Christmas, in portrait and landscape",
+            "NEW Snow that settles on cards, slides off when you tilt your iPhone and falls away when you shake it, with haptics you can feel",
+            "NEW Eight hidden Christmas secrets to find by tapping, tilting and shaking",
+            "NEW Carol reader — swipe between a church's carols, star favourites, share lyrics, change text size and present verse by verse",
+            "NEW Open the Carols book straight from YKC One",
+            "IMPROVED Smoother screen transitions and a tap you can feel on every card and song",
+            "IMPROVED Gentle snow everywhere, softer and silent behind lyrics so the words stay clear"
+        ]
+    },
+    {
         "title": "Apple Watch, FCM Notifications, Privacy Controls, Presenter Tools & Correct Issue Reports ⌚🔔",
         "version": "5.2.0",
         "date": "20-11-2026",

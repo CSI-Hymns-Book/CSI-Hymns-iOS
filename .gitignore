@@ -15,3 +15,6 @@ DerivedData/
 build/
 *.ipa
 *.dSYM.zip
+
+# Local Xcode derived data
+dd-dev/
