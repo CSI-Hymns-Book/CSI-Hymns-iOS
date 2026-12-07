@@ -20,8 +20,8 @@ pipeline {
     parameters {
         choice(
             name: 'BRANCH',
-            choices: ['main', 'dev'],
-            description: 'Git branch to build (main by default: dev has no Jenkinsfile yet; the job SCM branch is */${BRANCH})'
+            choices: ['dev', 'main'],
+            description: 'Git branch to build (dev = testing, main = release; the job SCM branch is */${BRANCH})'
         )
         string(
             name: 'BUILD_NUMBER_OVERRIDE',
