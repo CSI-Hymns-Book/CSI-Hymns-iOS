@@ -37,7 +37,7 @@ pipeline {
         booleanParam(
             name: 'RUN_TESTS',
             defaultValue: true,
-            description: 'Run the swiftc logic checks in scripts/ (seconds, no simulator)'
+            description: 'Run the swiftc logic checks in scripts/ and the XCTest unit tests (simulator, a few minutes)'
         )
         booleanParam(
             name: 'DEPLOY_APP_STORE',
