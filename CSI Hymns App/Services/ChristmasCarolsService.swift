@@ -163,7 +163,9 @@ public final class ChristmasCarolsService {
         songNumber: String?,
         lyricsKannada: String,
         lyricsEnglish: String,
-        scale: String = "C Major"
+        scale: String = "C Major",
+        lyricsBy: String? = nil,
+        musicBy: String? = nil
     ) async throws -> CarolSong {
         guard let userId = SupabaseService.instance.currentUser?.id else {
             throw CarolsServiceError.notAuthenticated
@@ -181,7 +183,9 @@ public final class ChristmasCarolsService {
             songNumber: songNumber?.trimmingCharacters(in: .whitespacesAndNewlines),
             lyrics: joinedLyrics,
             scale: scale,
-            createdByUserId: userId
+            createdByUserId: userId,
+            lyricsBy: lyricsBy,
+            musicBy: musicBy
         )
         
         #if canImport(Supabase)
@@ -197,14 +201,16 @@ public final class ChristmasCarolsService {
         return song
     }
     
-    /// Saves edits to a song's title, number, scale and lyrics. Only the people who may edit it can.
+    /// Saves edits to a song's title, number, scale, credits and lyrics. Only the people who may edit it can.
     public func updateSong(
         id: UUID,
         title: String,
         songNumber: String?,
         lyricsKannada: String,
         lyricsEnglish: String,
-        scale: String
+        scale: String,
+        lyricsBy: String? = nil,
+        musicBy: String? = nil
     ) async throws -> CarolSong {
         guard let existing = songs.first(where: { $0.id == id }), canEditSong(existing) else {
             throw CarolsServiceError.notAuthorizedToEdit
@@ -222,16 +228,23 @@ public final class ChristmasCarolsService {
         struct SongEdit: Encodable {
             let title: String, lyrics: String, scale: String
             let songNumber: String?, updatedAt: String
-            enum CodingKeys: String, CodingKey { case title, lyrics, scale, songNumber = "song_number", updatedAt = "updated_at" }
+            let lyricsBy: String?, musicBy: String?
+            enum CodingKeys: String, CodingKey {
+                case title, lyrics, scale, songNumber = "song_number", updatedAt = "updated_at"
+                case lyricsBy = "lyrics_by", musicBy = "music_by"
+            }
             func encode(to encoder: Encoder) throws {
                 var c = encoder.container(keyedBy: CodingKeys.self)
                 try c.encode(title, forKey: .title); try c.encode(lyrics, forKey: .lyrics); try c.encode(scale, forKey: .scale)
                 try c.encode(songNumber, forKey: .songNumber)   // explicit null clears the number
                 try c.encode(updatedAt, forKey: .updatedAt)
+                try c.encode(lyricsBy, forKey: .lyricsBy)       // explicit null clears a credit
+                try c.encode(musicBy, forKey: .musicBy)
             }
         }
         let edit = SongEdit(title: cleanTitle, lyrics: joinedLyrics, scale: cleanScale.isEmpty ? "C Major" : cleanScale,
-                            songNumber: cleanNumber, updatedAt: ISO8601DateFormatter().string(from: now))
+                            songNumber: cleanNumber, updatedAt: ISO8601DateFormatter().string(from: now),
+                            lyricsBy: CarolCredits.normalize(lyricsBy), musicBy: CarolCredits.normalize(musicBy))
         let rows: [CarolRowID] = try await SupabaseService.instance.client
             .from("carol_songs")
             .update(edit)
@@ -245,7 +258,8 @@ public final class ChristmasCarolsService {
 
         let updated = CarolSong(id: existing.id, churchId: existing.churchId, title: cleanTitle, songNumber: cleanNumber,
                                 lyrics: joinedLyrics, scale: cleanScale.isEmpty ? "C Major" : cleanScale,
-                                createdByUserId: existing.createdByUserId, createdAt: existing.createdAt, updatedAt: now)
+                                createdByUserId: existing.createdByUserId, createdAt: existing.createdAt, updatedAt: now,
+                                lyricsBy: lyricsBy, musicBy: musicBy)
         if let index = songs.firstIndex(where: { $0.id == id }) { songs[index] = updated }
         saveCache()
         lastSuccessMessage = "Song updated."

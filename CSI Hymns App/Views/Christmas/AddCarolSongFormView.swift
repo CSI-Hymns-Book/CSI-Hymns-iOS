@@ -8,6 +8,8 @@ final class AddCarolSongFormViewModel {
     var scale = "C Major"
     var lyricsKannada = ""
     var lyricsEnglish = ""
+    var lyricsBy = ""
+    var musicBy = ""
     var isSaving = false
     var errorMessage: String?
     /// Set when editing a song that already exists; nil when adding a new one.
@@ -22,6 +24,8 @@ final class AddCarolSongFormViewModel {
         scale = song.scale
         lyricsKannada = parts.kannada
         lyricsEnglish = parts.english ?? ""
+        lyricsBy = song.lyricsBy ?? ""
+        musicBy = song.musicBy ?? ""
     }
     
     var isValid: Bool {
@@ -41,7 +45,9 @@ final class AddCarolSongFormViewModel {
                     songNumber: songNumber.isEmpty ? nil : songNumber,
                     lyricsKannada: lyricsKannada,
                     lyricsEnglish: lyricsEnglish,
-                    scale: scale
+                    scale: scale,
+                    lyricsBy: lyricsBy,
+                    musicBy: musicBy
                 )
             } else {
                 _ = try await ChristmasCarolsService.shared.addSong(
@@ -50,7 +56,9 @@ final class AddCarolSongFormViewModel {
                     songNumber: songNumber.isEmpty ? nil : songNumber,
                     lyricsKannada: lyricsKannada,
                     lyricsEnglish: lyricsEnglish,
-                    scale: scale.trimmingCharacters(in: .whitespaces).isEmpty ? "C Major" : scale
+                    scale: scale.trimmingCharacters(in: .whitespaces).isEmpty ? "C Major" : scale,
+                    lyricsBy: lyricsBy,
+                    musicBy: musicBy
                 )
             }
             isSaving = false
@@ -100,6 +108,16 @@ public struct AddCarolSongFormView: View {
                                 .foregroundStyle(.white)
                         }
                         
+                        fieldCard {
+                            TextField(CarolCredits.lyricsLabel, text: $viewModel.lyricsBy)
+                                .textInputAutocapitalization(.words)
+                                .foregroundStyle(.white)
+                            Divider().background(Color.white.opacity(0.15))
+                            TextField(CarolCredits.musicLabel, text: $viewModel.musicBy)
+                                .textInputAutocapitalization(.words)
+                                .foregroundStyle(.white)
+                        }
+
                         fieldCard {
                             Text("Kannada lyrics")
                                 .font(.caption.weight(.bold))

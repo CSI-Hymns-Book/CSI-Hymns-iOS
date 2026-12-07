@@ -12,6 +12,8 @@ public struct AppConfigRow: Decodable, Sendable {
 public struct AppConfigValue: Decodable, Sendable {
     public let stringValue: String
     public let boolValue: Bool?
+    /// The value as a whole number when it is a JSON number (or a numeric string); otherwise nil.
+    public let intValue: Int?
     
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
@@ -19,26 +21,31 @@ public struct AppConfigValue: Decodable, Sendable {
         if container.decodeNil() {
             stringValue = ""
             boolValue = nil
+            intValue = nil
             return
         }
         
         if let b = try? container.decode(Bool.self) {
             boolValue = b
             stringValue = b ? "true" : "false"
+            intValue = nil
             return
         }
         if let i = try? container.decode(Int.self) {
             boolValue = (i != 0)
             stringValue = String(i)
+            intValue = i
             return
         }
         if let d = try? container.decode(Double.self) {
             boolValue = (d != 0)
             stringValue = String(d)
+            intValue = d.truncatingRemainder(dividingBy: 1) == 0 ? Int(exactly: d) : nil
             return
         }
         if let s = try? container.decode(String.self) {
             stringValue = s
+            intValue = Int(s.trimmingCharacters(in: .whitespacesAndNewlines))
             let low = s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if low == "true" || low == "1" || low == "yes" {
                 boolValue = true
@@ -54,16 +61,19 @@ public struct AppConfigValue: Decodable, Sendable {
         if let obj = try? container.decode([String: AppConfigJSON].self) {
             stringValue = AppConfigJSON.object(obj).prettyJSONString()
             boolValue = nil
+            intValue = nil
             return
         }
         if let arr = try? container.decode([AppConfigJSON].self) {
             stringValue = AppConfigJSON.array(arr).prettyJSONString()
             boolValue = nil
+            intValue = nil
             return
         }
         
         stringValue = ""
         boolValue = nil
+        intValue = nil
     }
 }
 

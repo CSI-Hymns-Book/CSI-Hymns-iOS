@@ -251,6 +251,22 @@ while cursor < instant("2028-12-31T12:00:00Z") {
 }
 check(greetingDays == 3 && greetingWrong == 0, "Christmas Day shows only on 25 December across 2026-2028")
 
+// Carol credits: optional "Lyrics Composition By" / "Music Composition By" text.
+check(CarolCredits.normalize("   ") == nil && CarolCredits.normalize(nil) == nil, "credits: blank means not given")
+check(CarolCredits.normalize("  Fanny Crosby ") == "Fanny Crosby", "credits: names are trimmed")
+let noCredits = CarolSong(churchId: UUID(), title: "t", lyrics: "x", createdByUserId: UUID(), lyricsBy: "  ", musicBy: "")
+check(noCredits.creditLines.isEmpty && noCredits.lyricsBy == nil && noCredits.musicBy == nil, "credits: a song without credits shows none")
+let bothCredits = CarolSong(churchId: UUID(), title: "t", lyrics: "x", createdByUserId: UUID(), lyricsBy: "A", musicBy: "B")
+check(bothCredits.creditLines.map(\.label) == ["Lyrics Composition By", "Music Composition By"] && bothCredits.creditLines.map(\.name) == ["A", "B"], "credits: lyrics first, exact labels")
+let musicOnly = CarolSong(churchId: UUID(), title: "t", lyrics: "x", createdByUserId: UUID(), musicBy: "J. S. Bach")
+check(musicOnly.creditLines.count == 1 && musicOnly.creditLines[0].label == "Music Composition By", "credits: only the filled one shows")
+let creditJSON = Data(#"{"id":"11111111-1111-1111-1111-111111111111","church_id":"22222222-2222-2222-2222-222222222222","title":"T","lyrics":"x","scale":"C Major","created_by_user_id":"33333333-3333-3333-3333-333333333333","created_at":"2026-11-25T10:00:00Z","lyrics_by":"Writer","music_by":"Composer"}"#.utf8)
+let creditDecoder = JSONDecoder(); creditDecoder.dateDecodingStrategy = .iso8601
+let decodedCredit = try? creditDecoder.decode(CarolSong.self, from: creditJSON)
+check(decodedCredit?.lyricsBy == "Writer" && decodedCredit?.musicBy == "Composer", "credits: read from lyrics_by and music_by")
+let oldJSON = Data(#"{"id":"11111111-1111-1111-1111-111111111111","church_id":"22222222-2222-2222-2222-222222222222","title":"T","lyrics":"x","scale":"C Major","created_by_user_id":"33333333-3333-3333-3333-333333333333","created_at":"2026-11-25T10:00:00Z"}"#.utf8)
+check((try? creditDecoder.decode(CarolSong.self, from: oldJSON))?.creditLines.isEmpty == true, "credits: songs saved before the columns existed still load")
+
 // Carol search: English finds Kannada by sound, Kannada finds English, numbers ignore verse numbers.
 func carol(_ title: String, _ number: String?, _ lyrics: String, scale: String = "C Major") -> CarolSong {
     CarolSong(churchId: UUID(), title: title, songNumber: number, lyrics: lyrics, scale: scale, createdByUserId: UUID())
@@ -303,6 +319,21 @@ check(ChristmasModeResolver.resolve(manual: nil, remote: true, cachedRemote: fal
 check(ChristmasModeResolver.resolve(manual: nil, remote: nil, cachedRemote: true, season: false) == true, "mode: offline uses the last server value")
 check(ChristmasModeResolver.resolve(manual: nil, remote: nil, cachedRemote: nil, season: true) == true, "mode: with nothing else the season decides")
 check(ChristmasModeResolver.resolve(manual: true, remote: nil, cachedRemote: nil, season: false) == true, "mode: manual ON survives an offline relaunch")
+
+// Christmas force push: applied once per admin push, then the user's toggle wins again.
+check(ChristmasForcePush.decide(serverVersion: nil, appliedVersion: 3, serverChristmas: true) == .noOp, "push: missing server version is a no-op")
+check(ChristmasForcePush.decide(serverVersion: nil, appliedVersion: nil, serverChristmas: true) == .noOp, "push: missing server version with nothing stored is a no-op")
+check(ChristmasForcePush.decide(serverVersion: 0, appliedVersion: nil, serverChristmas: true) == .adoptVersion(0), "push: first run adopts the version silently")
+check(ChristmasForcePush.decide(serverVersion: 4, appliedVersion: nil, serverChristmas: nil) == .adoptVersion(4), "push: first run adopts even without a Christmas value")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: 0, serverChristmas: true) == .forceApply(version: 1, christmas: true), "push: a newer push forces the server value on")
+check(ChristmasForcePush.decide(serverVersion: 2, appliedVersion: 1, serverChristmas: false) == .forceApply(version: 2, christmas: false), "push: a newer push forces the server value off")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: 1, serverChristmas: true) == .noOp, "push: same version is a no-op")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: 0, serverChristmas: nil) == .noOp, "push: not consumed when the server Christmas value is missing")
+var appliedSim: Int? = 0
+let firstFetch = ChristmasForcePush.decide(serverVersion: 1, appliedVersion: appliedSim, serverChristmas: true)
+if case .forceApply(let v, _) = firstFetch { appliedSim = v }
+check(appliedSim == 1, "push: force records the applied version")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: appliedSim, serverChristmas: true) == .noOp, "push: after a force the next equal-version fetch is a no-op")
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
