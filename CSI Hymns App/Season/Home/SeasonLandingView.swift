@@ -1,12 +1,12 @@
 import SwiftUI
 
-private let heroFraction: CGFloat = 0.42
 private let heroMin: CGFloat = 220
 private let chipScrim = Color(argb: 0x33000000)
 private let menuScrim = Color(argb: 0x30000000)
 
 /// Lent-to-Pentecost home (Android SeasonLandingScreen): painted scene on top, title block,
-/// three cards and the M.T. row below. Everything fits one screen; leftover space stays empty.
+/// three cards and the M.T. row below. In portrait the hero shows the whole scene below the status
+/// bar, and gets shorter only when the panel would not fit. Everything fits one screen.
 /// Replaces the normal home while a season day is themed and Christmas mode is off.
 struct SeasonLandingView: View {
     let day: SeasonDay
@@ -17,6 +17,7 @@ struct SeasonLandingView: View {
     @State private var seenBefore = false
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var loadedKey: String?
+    @State private var panelHeight: CGFloat = 0
     private let appConfig = AppConfigService.shared
     private let ambience = FestiveAmbience.shared
     private let season = SeasonService.shared
@@ -32,7 +33,6 @@ struct SeasonLandingView: View {
         NavigationStack {
             GeometryReader { geo in
                 let insets = geo.safeAreaInsets
-                let fullHeight = geo.size.height + insets.top + insets.bottom
                 let landscape = geo.size.width > geo.size.height
                 ZStack(alignment: .top) {
                     colors.background.ignoresSafeArea()
@@ -46,9 +46,16 @@ struct SeasonLandingView: View {
                         }
                     } else {
                         VStack(spacing: 0) {
-                            hero(presentation)
-                                .frame(height: max(fullHeight * heroFraction, heroMin))
+                            hero(presentation, topBand: insets.top)
+                                .frame(height: seasonHeroHeight(
+                                    width: geo.size.width,
+                                    available: geo.size.height + insets.top,
+                                    topInset: insets.top,
+                                    panelHeight: panelHeight,
+                                    minimum: heroMin
+                                ))
                             panel(presentation, colors)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
                             Spacer(minLength: 0)
                         }
                         .ignoresSafeArea(edges: .top)
@@ -77,7 +84,7 @@ struct SeasonLandingView: View {
         flipped = seenBefore
     }
 
-    private func hero(_ p: SeasonPresentation) -> some View {
+    private func hero(_ p: SeasonPresentation, topBand: CGFloat = 0) -> some View {
         ZStack(alignment: .top) {
             SeasonHeroView(
                 scene: p.scene,
@@ -85,6 +92,7 @@ struct SeasonLandingView: View {
                 intro: baseKey != nil && !seenBefore,
                 settled: (baseKey != nil && seenBefore) || p.showsAfterState,
                 animate: animate,
+                topBand: topBand,
                 onIntroFlip: { done in
                     guard done, !flipped else { return }
                     flipped = true
