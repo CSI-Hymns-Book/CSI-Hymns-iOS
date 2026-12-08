@@ -46,11 +46,10 @@ struct SeasonLandingView: View {
                         }
                     } else {
                         VStack(spacing: 0) {
-                            hero(presentation, topBand: insets.top)
+                            hero(presentation, safeTop: insets.top)
                                 .frame(height: seasonHeroHeight(
                                     width: geo.size.width,
                                     available: geo.size.height + insets.top,
-                                    topInset: insets.top,
                                     panelHeight: panelHeight,
                                     minimum: heroMin
                                 ))
@@ -84,7 +83,7 @@ struct SeasonLandingView: View {
         flipped = seenBefore
     }
 
-    private func hero(_ p: SeasonPresentation, topBand: CGFloat = 0) -> some View {
+    private func hero(_ p: SeasonPresentation, safeTop: CGFloat = 0) -> some View {
         ZStack(alignment: .top) {
             SeasonHeroView(
                 scene: p.scene,
@@ -92,7 +91,7 @@ struct SeasonLandingView: View {
                 intro: baseKey != nil && !seenBefore,
                 settled: (baseKey != nil && seenBefore) || p.showsAfterState,
                 animate: animate,
-                topBand: topBand,
+                safeTop: safeTop,
                 onIntroFlip: { done in
                     guard done, !flipped else { return }
                     flipped = true
