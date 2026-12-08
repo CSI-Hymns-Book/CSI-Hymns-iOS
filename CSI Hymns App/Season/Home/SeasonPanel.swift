@@ -33,35 +33,35 @@ struct SeasonPanel: View {
     let onOpenMtHymns: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             titleBlock
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 card(.book, "Hymns", "CSI hymn book", onOpenHymns)
                 card(.note, "Keerthane", "ಕೀರ್ತನೆಗಳು", onOpenKeerthanes)
                 card(.order, "Order", presentation.order, onOpenOrderOfService)
             }
             if let onOpenMtHymns { mtRow(onOpenMtHymns) }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 14)
-        .padding(.top, 14)
+        .padding(.leading, 16)
+        .padding(.trailing, 16)
+        .padding(.top, 16)
         .padding(.bottom, 16)
     }
 
     private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(presentation.small.uppercased())
-                .font(.system(size: 9, design: .monospaced))
+                .font(.system(size: 10, design: .monospaced))
                 .tracking(1.4)
                 .foregroundStyle(colors.ink.opacity(0.7))
                 .lineLimit(1)
             Text(presentation.title)
-                .font(.system(size: 27, weight: .semibold, design: .serif))
+                .font(.system(size: 30, weight: .semibold, design: .serif))
                 .foregroundStyle(colors.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Text(presentation.sub)
-                .font(.system(size: 11))
+                .font(.system(size: 12.5))
                 .foregroundStyle(colors.ink.opacity(0.75))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -70,10 +70,10 @@ struct SeasonPanel: View {
     }
 
     private func iconTile(_ icon: SeasonCardIcon) -> some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(colors.iconBackground)
-            .frame(width: 32, height: 32)
-            .overlay(SeasonStrokeIcon(paths: icon.paths, color: colors.icon, size: 19))
+            .frame(width: 42, height: 42)
+            .overlay(SeasonStrokeIcon(paths: icon.paths, color: colors.icon, size: 24))
     }
 
     private func card(_ icon: SeasonCardIcon, _ label: String, _ sub: String, _ action: @escaping () -> Void) -> some View {
@@ -81,24 +81,24 @@ struct SeasonPanel: View {
             AppHaptics.tap()
             action()
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 iconTile(icon)
                 Text(label)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(colors.ink)
                     .lineLimit(1)
                 Text(sub)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11.5))
                     .foregroundStyle(colors.ink.opacity(0.75))
                     .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             .frame(maxWidth: .infinity)
-            .padding(.leading, 6)
-            .padding(.trailing, 6)
-            .padding(.top, 10)
-            .padding(.bottom, 9)
+            .padding(.leading, 8)
+            .padding(.trailing, 8)
+            .padding(.top, 16)
+            .padding(.bottom, 14)
             .panelTile(colors)
         }
         .buttonStyle(.plain)
@@ -110,23 +110,23 @@ struct SeasonPanel: View {
             AppHaptics.tap()
             action()
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 iconTile(.note)
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 1) {
                     Text("M.T. Hymns")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(colors.ink)
                     Text("Mangalore tunes")
-                        .font(.system(size: 10))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(colors.ink.opacity(0.7))
                 }
                 Spacer(minLength: 0)
                 Text("›")
-                    .font(.system(size: 18))
+                    .font(.system(size: 20))
                     .foregroundStyle(colors.ink.opacity(0.55))
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity)
             .panelTile(colors)
         }
@@ -137,7 +137,7 @@ struct SeasonPanel: View {
 
 private extension View {
     func panelTile(_ colors: SeasonPanelColors) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return background(shape.fill(colors.card))
             .overlay(shape.strokeBorder(colors.cardBorder, lineWidth: 1))
             .contentShape(shape)

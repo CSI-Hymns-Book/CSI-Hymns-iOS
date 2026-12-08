@@ -30,6 +30,8 @@ struct SeasonHeroView: View {
     var intro = false
     var settled = false
     var animate = true
+    /// Top points under the status bar: filled with the scene's sky, the scene sits below them.
+    var topBand: CGFloat = 0
     var onIntroFlip: (Bool) -> Void = { _ in }
 
     private static let ambientInterval: TimeInterval = 1.0 / 30
@@ -59,7 +61,8 @@ struct SeasonHeroView: View {
                         if animate && !idle { tick(model, ctx.date) }
                         if let road = renderer as? RoadScene { road.day = min(max(lentDay, 1), 40) }
                         gc.withCGContext { cg in
-                            drawSceneCover(renderer, model.painter, cg, size.width, size.height, model.clock.t, model.clock.progress)
+                            drawSceneCover(renderer, model.painter, cg, size.width, size.height, model.clock.t, model.clock.progress,
+                                           band: topBand, bandColor: sceneTopSky(scene, model.clock.progress))
                         }
                     }
                 }
