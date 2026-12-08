@@ -9,55 +9,59 @@ final class SeasonHeroLayoutTests: XCTestCase {
     private let topInset: CGFloat = 62
     private let available: CGFloat = 956 - 34
 
-    func testHeroShowsTheWholeSceneBelowTheStatusBarWhenThePanelFits() {
-        let h = seasonHeroHeight(width: width, available: available, topInset: topInset, panelHeight: 300, minimum: 220)
-        XCTAssertEqual(h, topInset + width * 1.2, accuracy: 0.001)
+    func testHeroShowsTheWholeSceneWhenThePanelFits() {
+        let h = seasonHeroHeight(width: width, available: available, panelHeight: 300, minimum: 220)
+        XCTAssertEqual(h, width * 1.2, accuracy: 0.001)
     }
 
-    func testHeroShrinksSoThePanelStillFits() {
-        let h = seasonHeroHeight(width: 375, available: 667 - 0, topInset: 20, panelHeight: 300, minimum: 220)
+    func testHeroShrinksWhenThePanelNeedsTheRoom() {
+        let h = seasonHeroHeight(width: 375, available: 667, panelHeight: 300, minimum: 220)
         XCTAssertEqual(h, 367, accuracy: 0.001)
     }
 
-    func testHeroNeverGoesBelowTheMinimum() {
-        let h = seasonHeroHeight(width: 375, available: 400, topInset: 20, panelHeight: 300, minimum: 220)
-        XCTAssertEqual(h, 220)
+    func testHeroNeverDropsBelowTheMinimum() {
+        let h = seasonHeroHeight(width: 375, available: 400, panelHeight: 300, minimum: 220)
+        XCTAssertEqual(h, 220, accuracy: 0.001)
     }
 
-    func testWholeSceneFitsTheAreaBelowTheBandWithoutCropping() {
-        let fit = SceneFit(w: width, h: topInset + width * 1.2, band: topInset)
+    func testFullHeightHeroShowsTheWholeSceneFromTheScreenTop() {
+        let fit = SceneFit(w: width, h: width * 1.2, safeTop: topInset)
         XCTAssertEqual(fit.scale, width / 300, accuracy: 0.0001)
         XCTAssertEqual(fit.dx, 0, accuracy: 0.0001)
-        XCTAssertEqual(fit.dy, topInset, accuracy: 0.0001)
+        XCTAssertEqual(fit.dy, 0, accuracy: 0.001)
     }
 
-    func testShorterHeroCropsOnlyTheSceneTop() {
-        let fit = SceneFit(w: width, h: topInset + 400, band: topInset)
-        // Width decides the scale; the scene is anchored at the bottom, so only its top is cut.
-        XCTAssertEqual(fit.scale, width / 300, accuracy: 0.0001)
-        XCTAssertEqual(fit.dx, 0, accuracy: 0.0001)
-        XCTAssertEqual(fit.dy + 360 * fit.scale, topInset + 400, accuracy: 0.0001)
-        XCTAssertLessThan(fit.dy, topInset)
+    func testShorterHeroWithoutAKeepLineCropsTheTop() {
+        let fit = SceneFit(w: 375, h: 367, safeTop: 20)
+        XCTAssertEqual(fit.scale, 1.25, accuracy: 0.0001)
+        XCTAssertEqual(fit.dy, -83, accuracy: 0.001)
     }
 
-    func testNoBandKeepsThePlainCoverFit() {
-        let fit = SceneFit(w: 400, h: 300)
-        XCTAssertEqual(fit.band, 0)
-        XCTAssertEqual(fit.scale, max(400 / 300, 300 / 360), accuracy: 0.0001)
-        XCTAssertEqual(fit.dy, 300 - 360 * fit.scale, accuracy: 0.0001)
+    func testKeepLineMovesTheSceneBelowTheStatusBarAndCropsTheBottom() {
+        let fit = SceneFit(w: 375, h: 367, safeTop: 20, keepTop: 80)
+        XCTAssertEqual(fit.dy + 80 * fit.scale, 20 + SceneFit.clearance, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(fit.dy + 360 * fit.scale, 367)
     }
 
-    func testBandColourIsTheTopOfEachSceneSky() {
-        XCTAssertEqual(sceneTopSky(.ascension, SETTLED_PROGRESS), rgb(0x3A74B8))
-        XCTAssertEqual(sceneTopSky(.garden, SETTLED_PROGRESS), rgb(0x7EA8D6))
-        XCTAssertEqual(sceneTopSky(.road, 0), rgb(0x0E0A1D))
+    func testKeepLineAlreadyClearLeavesTheFitAlone() {
+        let fit = SceneFit(w: width, h: width * 1.2, safeTop: topInset, keepTop: 80)
+        XCTAssertEqual(fit.dy, 0, accuracy: 0.001)
+        XCTAssertGreaterThan(fit.dy + 80 * fit.scale, topInset + SceneFit.clearance)
     }
 
-    func testTombBandFollowsTheNightToDayBlend() {
-        XCTAssertEqual(sceneTopSky(.tomb, BEFORE_PROGRESS), rgb(0x05040E))
-        XCTAssertEqual(sceneTopSky(.tomb, SETTLED_PROGRESS), rgb(0x7EA8D6))
-        let mid = sceneTopSky(.tomb, 2)
-        XCTAssertNotEqual(mid, rgb(0x05040E))
-        XCTAssertNotEqual(mid, rgb(0x7EA8D6))
+    func testKeepLineNeverUncoversTheTop() {
+        let fit = SceneFit(w: 300, h: 360, safeTop: 200, keepTop: 80)
+        XCTAssertEqual(fit.dy, 0, accuracy: 0.001)
+    }
+
+    func testNoSafeTopIgnoresTheKeepLine() {
+        let fit = SceneFit(w: 375, h: 367, safeTop: 0, keepTop: 80)
+        XCTAssertEqual(fit.dy, -83, accuracy: 0.001)
+    }
+
+    func testGoodFridayKeepsTheSunAndCentreCrossClear() throws {
+        let top = try XCTUnwrap(FridayScene(SceneEnv(texScale: 1)).keepClearTop)
+        XCTAssertLessThanOrEqual(top, 80)
+        XCTAssertGreaterThan(top, 60)
     }
 }

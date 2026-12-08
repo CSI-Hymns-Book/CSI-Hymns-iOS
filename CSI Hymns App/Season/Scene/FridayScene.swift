@@ -48,6 +48,13 @@ nonisolated final class FridayScene: SceneRenderer {
         crossCenterBase = hillY(150) + 5
     }
 
+    /// The sun's bright core and the top of the centre cross (with its title board).
+    var keepClearTop: Float? { min(Self.sunY - Self.sunCore, crossCenterBase - Self.centerCrossH - 2) }
+
+    private static let sunY: Float = 116
+    private static let sunCore: Float = 36
+    private static let centerCrossH: Float = 124
+
     private static func hillY(_ n: SceneNoise, _ x: Float) -> Float {
         let d = (x - 150) / 72
         return 274 - 56 * expf(-(d * d)) - n.fbm(x * 0.03, 1, 4) * 12
@@ -56,10 +63,10 @@ nonisolated final class FridayScene: SceneRenderer {
     func draw(_ p: ScenePainter, _ t: Float, _ progress: Float) {
         p.drawRect(0, 0, SCENE_W, SCENE_H, p.fillShader(sky))
         let br = 0.9 + 0.1 * sinf(t * 0.8)
-        p.glow(212, 116, 110, rgb(0xE29A72), 0.26 * br)
-        p.glow(212, 116, 36, rgb(0xFFD8AA), 0.6 * br)
-        p.circle(212, 116, 22, rgb(0x130B10))
-        p.drawCircle(212, 116, 22, p.stroke(withAlpha(0xFFCD96, 0.6), 1.1))
+        p.glow(212, Self.sunY, 110, rgb(0xE29A72), 0.26 * br)
+        p.glow(212, Self.sunY, Self.sunCore, rgb(0xFFD8AA), 0.6 * br)
+        p.circle(212, Self.sunY, 22, rgb(0x130B10))
+        p.drawCircle(212, Self.sunY, 22, p.stroke(withAlpha(0xFFCD96, 0.6), 1.1))
         if let storm { p.scrollTex(storm, 600, t * 4, 4, 210, 0.96) }
         let lt = fmodF(t, 11)
         let f: Float = lt < 0.07 ? 1 : (lt > 0.15 && lt < 0.27 ? 0.65 : 0)
@@ -79,7 +86,7 @@ nonisolated final class FridayScene: SceneRenderer {
         for s in specks { p.rect(s.x, s.y, 1.2, 0.8, s.light ? light : dark) }
         cross(p, 103, crossLeftBase, 86, -0.035, false)
         cross(p, 197, crossRightBase, 86, 0.04, false)
-        cross(p, 150, crossCenterBase, 124, 0, true)
+        cross(p, 150, crossCenterBase, Self.centerCrossH, 0, true)
         drawGrassAndMotes(p, t)
         finish.draw(p, t)
     }
