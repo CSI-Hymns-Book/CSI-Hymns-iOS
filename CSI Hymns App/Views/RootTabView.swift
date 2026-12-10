@@ -14,6 +14,7 @@ public struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let festive = FestiveAmbience.shared
     private let handoff = CarolHandoff.shared
+    private let shareHandoff = CarolShareHandoff.shared
     private let season = SeasonService.shared
     
     public init() {}
@@ -206,6 +207,10 @@ public struct RootTabView: View {
         .onChange(of: handoff.openRequest) { _, _ in
             // A partner app (YKC One) asked for the Carols book: close anything on top, show it.
             showCarolsHandoff = true
+        }
+        .onChange(of: shareHandoff.openRequest, initial: true) { _, _ in
+            // A shared carol link was opened.
+            if shareHandoff.pending != nil { showCarolsHandoff = true }
         }
         .fullScreenCover(isPresented: $showCarolsHandoff) {
             FestiveCarolsHandoffView(onClose: { showCarolsHandoff = false })

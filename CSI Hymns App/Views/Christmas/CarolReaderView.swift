@@ -34,6 +34,7 @@ private struct ReaderBody: View {
     @State private var service = ChristmasCarolsService.shared
     @State private var showTextSize = false
     @State private var editing: CarolSong?
+    @State private var sharing: CarolShare?
     @Environment(\.festivePalette) private var palette
 
     /// The songs as they are now, so an edit shows straight away. A song that has gone is dropped.
@@ -69,6 +70,7 @@ private struct ReaderBody: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar { toolbarItems }
+        .sheet(item: $sharing) { CarolShareSheet(share: $0) }
         .sheet(item: $editing) { song in
             if let church = service.church(byId: song.churchId) { AddCarolSongFormView(church: church, editing: song) }
         }
@@ -131,6 +133,10 @@ private struct ReaderBody: View {
                     }
                 Menu {
                     Button { presenting = true } label: { Label("Present verse by verse", systemImage: "rectangle.on.rectangle") }
+                    Button {
+                        sharing = CarolShare(title: song.title, subtitle: churchName,
+                                             url: CarolShareLink.webURL(churchId: song.churchId, songId: song.id))
+                    } label: { Label("Share with QR code", systemImage: "qrcode") }
                     if service.canEditSong(song) {
                         Button { editing = song } label: { Label("Edit song", systemImage: "pencil") }
                     }

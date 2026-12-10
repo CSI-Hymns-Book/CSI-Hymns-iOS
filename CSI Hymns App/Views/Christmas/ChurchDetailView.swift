@@ -20,6 +20,7 @@ public struct ChurchDetailView: View {
     @State private var songPendingDelete: CarolSong?
     @State private var pdfPendingDelete: CarolPdf?
     @State private var songPendingEdit: CarolSong?
+    @State private var sharing: CarolShare?
     @State private var isSearching = false
     @State private var searchText = ""
     @FocusState private var searchFocused: Bool
@@ -75,6 +76,15 @@ public struct ChurchDetailView: View {
                     .accessibilityLabel(isSearching ? "Close search" : "Search songs")
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    sharing = CarolShare(title: church.name, subtitle: "Christmas Carols",
+                                         url: CarolShareLink.webURL(churchId: church.id))
+                } label: {
+                    Image(systemName: "qrcode").foregroundStyle(.white)
+                }
+                .accessibilityLabel("Share this church with a QR code")
+            }
             // Each menu only exists when it has something in it: an empty menu ignores taps.
             if SupabaseService.instance.isAuthenticated {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -98,6 +108,7 @@ public struct ChurchDetailView: View {
                 }
             }
         }
+        .sheet(item: $sharing) { CarolShareSheet(share: $0) }
         .sheet(isPresented: $isShowingAddSong) {
             AddCarolSongFormView(church: church)
         }

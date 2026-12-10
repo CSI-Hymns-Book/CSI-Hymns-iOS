@@ -26,6 +26,7 @@ public struct ChristmasCarolsListView: View {
     @State private var service = ChristmasCarolsService.shared
     @State private var viewModel = ChristmasCarolsListViewModel()
     @State private var isShowingSignInPrompt = false
+    @State private var sharing: CarolShare?
     @State private var toastMessage: String?
     @State private var toastIsError = false
     private let store = CarolReaderStore.shared
@@ -58,12 +59,19 @@ public struct ChristmasCarolsListView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        sharing = CarolShare(title: "Christmas Carols", subtitle: "All churches", url: CarolShareLink.webURL())
+                    } label: { Image(systemName: "qrcode") }
+                        .accessibilityLabel("Share carols with a QR code")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await syncCarols() } } label: { Image(systemName: "arrow.clockwise") }
                         .disabled(service.isLoading)
                 }
             }
             .toolbar(.hidden, for: .tabBar)
             .sheet(isPresented: $viewModel.isShowingCreateChurch) { AddChurchFormView() }
+            .sheet(item: $sharing) { CarolShareSheet(share: $0) }
             .festiveAlert("Sign In Required", isPresented: $isShowingSignInPrompt,
                           message: "Sign in to create a church or add songs/PDFs.", buttons: [.cancel("OK")])
             .appToast(message: $toastMessage, isError: toastIsError)
