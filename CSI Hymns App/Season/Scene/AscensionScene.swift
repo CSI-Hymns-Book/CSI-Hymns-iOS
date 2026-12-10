@@ -1,16 +1,23 @@
 import CoreGraphics
 import Foundation
 
-/// Ascension on the Mount of Olives. Progress -1 = Christ among the disciples ('before'),
-/// 0...4.6 s = he rises and the cloud gathers, SETTLED_PROGRESS = 'after' with the two men in white.
+/// Ascension on the Mount of Olives. Progress -1 = Christ among the disciples ('before').
+/// 0-0.9 s he lifts his hands in blessing, 0.9-4.2 s he rises into the gathering cloud, then rings
+/// of light, the shafts, the two men in white coming down and doves going up.
+/// SETTLED_PROGRESS = 'after', with doves circling and gold light falling.
 nonisolated final class AscensionScene: SceneRenderer {
     private static let HY: Float = 246
     private static let figureBlur: Float = 1.2
     private static let figure = rgb(0xFFFDF4)
+    private static let figureEdge = rgb(0xD99A34)
     private static let oliveShadow = withAlpha(0x3C4628, 0.35)
     private static let discShadow = withAlpha(0x323C1E, 0.3)
     private static let shafts: [Float] = [-70, -34, 0, 30, 68]
     private static let angelX: [Float] = [62, 240]
+    private static let ringStarts: [Float] = [3.9, 4.35, 4.8]
+    private static let ringDuration: Float = 1.5
+    private static let doveCount = 6
+    private static let moteCount = 28
     private static let discX: [Float] = [26, 48, 70, 92, 112, 128, 172, 190, 210, 232, 256]
     private static let robes: [UInt32] = [0x6B5A7A, 0x8A6A44, 0x5A6F8A, 0x7A4A3A, 0x6A7A4A, 0x8A5A6A, 0x4A5A6A, 0x9A7A4A, 0x5A4A3A, 0x6A6A8A, 0x7A5A4A]
 
@@ -87,18 +94,26 @@ nonisolated final class AscensionScene: SceneRenderer {
         return 266 - 24 * expf(-(d * d)) - n.fbm(x * 0.02, 2, 4) * 8
     }
 
+    /// The top of the cloud that receives him.
+    var keepClearTop: Float? { 32 }
+
     func draw(_ p: ScenePainter, _ t: Float, _ progress: Float) {
         let pr = progress
-        let rise = eio(seg(pr, 0.6, 3.0))
-        let rays = sm(seg(pr, 2.9, 4.2))
-        let cloudLift = seg(pr, 4.4, 14) * 18
+        let rise = eio(seg(pr, 0.9, 4.2))
+        let rays = sm(seg(pr, 4.0, 5.4))
+        let cloudLift = seg(pr, 5.8, 14) * 18
         drawLandscape(p, t)
+        let blessing = sm(seg(pr, 0, 0.9)) * (1 - rays)
+        if blessing > 0 { p.glow(150, 244, 90, rgb(0xFFE9A8), 0.2 * blessing) }
         if rays > 0 { drawShafts(p, t, rays, cloudLift) }
         let fy = 226 - 150 * rise
-        drawRisingFigure(p, t, pr, fy)
+        drawRisingFigure(p, t, pr, fy, rise)
         drawCloud(p, pr, cloudLift)
+        drawRings(p, pr, cloudLift)
         drawPeople(p, pr)
-        let fa = 0.35 * bell(pr, 3.0, 0.18)
+        drawDoves(p, t, pr)
+        drawFallingLight(p, t, pr)
+        let fa = 0.42 * bell(pr, 4.1, 0.2)
         if fa > 0.01 { p.rect(0, 0, SCENE_W, SCENE_H, withAlpha(0xFFFCEE, fa)) }
         finish.draw(p, t)
     }
@@ -141,53 +156,77 @@ nonisolated final class AscensionScene: SceneRenderer {
         p.glow(150, 262, 110, rgb(0xFFF2C8), 0.25 * rays)
     }
 
-    private func drawRisingFigure(_ p: ScenePainter, _ t: Float, _ pr: Float, _ fy: Float) {
-        if pr > 0.6 && pr < 6 {
-            let ta = 0.22 * seg(pr, 0.6, 1.2) * (1 - seg(pr, 3.2, 5))
+    private func drawRisingFigure(_ p: ScenePainter, _ t: Float, _ pr: Float, _ fy: Float, _ rise: Float) {
+        if pr > 0.9 && pr < 6 {
+            let ta = 0.3 * seg(pr, 0.9, 1.7) * (1 - seg(pr, 4.2, 6))
             if ta > 0 && fy < 250 {
                 p.additive = true
                 p.save(); p.translate(0, fy); p.scale(1, 250 - fy)
-                p.drawRect(147, 0, 153, 1, p.fillShader(trailShader, ta))
+                p.drawRect(146, 0, 154, 1, p.fillShader(trailShader, ta))
+                p.drawRect(137, 0, 163, 1, p.fillShader(trailShader, ta * 0.4))
                 p.restore()
                 p.additive = false
             }
         }
-        let figA = 1 - seg(pr, 2.6, 3.2)
-        if figA > 0 {
-            let pulse = 0.9 + 0.1 * sinf(t * 2)
-            p.glow(150, fy - 16, 80 * pulse, rgb(0xFFF2C4), 0.5 * figA)
-            p.glow(150, fy - 16, 26, rgb(0xFFFFFF), 0.85 * figA)
-            p.alpha = figA
-            var fill = p.fill(Self.figure)
-            fill.blur = Self.figureBlur
-            var stroke = p.stroke(Self.figure, 3.2, round: true)
-            stroke.blur = Self.figureBlur
-            p.alpha = 1
-            p.drawCircle(150, fy - 31, 4.4, fill)
-            let body = CGMutablePath()
-            body.moveTo(144, fy - 26); body.lineTo(156, fy - 26); body.lineTo(160, fy); body.lineTo(140, fy); body.close()
-            p.drawPath(body, fill)
-            let arm: Float = pr > 0 ? 1 : 0.4
-            p.drawLine(145, fy - 24, 136, fy - 28 - arm * 8, stroke)
-            p.drawLine(155, fy - 24, 164, fy - 28 - arm * 8, stroke)
-        }
-        if pr > 0.2 && pr < 5 {
-            let sfade = 1 - seg(pr, 3.2, 4.4)
+        // He grows smaller and sways a little as he goes up.
+        let x = 150 + sinf(rise * .pi * 2) * 3
+        let figA = 1 - seg(pr, 3.6, 4.3)
+        if figA > 0 { drawFigure(p, t, pr, x, fy, 1 - 0.28 * rise, figA) }
+        if pr > 0.3 && pr < 5.6 {
+            let sfade = seg(pr, 0.3, 0.9) * (1 - seg(pr, 4.2, 5.6))
             p.additive = true
             for s in sparks {
                 let ag = fmodF(t * 0.6 + s[3], 1.6) / 1.6
-                let y = fy + 10 - ag * s[1]
-                let x = 150 + s[0] * (0.4 + ag) + sinf(t * 3 + s[2]) * 3
-                p.rect(x, y, 1.6, 1.6, withAlpha(0xFFF4C8, (1 - ag) * 0.9 * sfade))
+                let y = fy + 10 - ag * s[1] * 0.4 + ag * ag * s[1] * 0.9 * rise
+                let sx = x + s[0] * (0.5 + ag * 1.3) + sinf(t * 3 + s[2]) * 3
+                let size = 2.2 - ag * 1.2
+                p.rect(sx, y, size, size, withAlpha(0xFFF4C8, (1 - ag) * 0.95 * sfade))
             }
             p.additive = false
         }
     }
 
+    private func drawFigure(_ p: ScenePainter, _ t: Float, _ pr: Float, _ x: Float, _ fy: Float,
+                            _ scale: Float, _ figA: Float) {
+        let blessing = sm(seg(pr, 0, 0.9))
+        let pulse = 0.9 + 0.1 * sinf(t * 2)
+        p.glow(x, fy - 16, (62 + 16 * blessing) * pulse, rgb(0xFFE7A0), 0.34 * figA)
+        p.glow(x, fy - 16, 22, rgb(0xFFFFFF), 0.35 * figA)
+        p.save()
+        p.translate(x, fy)
+        p.scale(scale, scale)
+        p.alpha = figA
+        var fill = p.fill(Self.figure)
+        fill.blur = Self.figureBlur
+        var stroke = p.stroke(Self.figure, 3.2, round: true)
+        stroke.blur = Self.figureBlur
+        // A gold edge keeps him readable against the bright sky.
+        let edge = p.stroke(Self.figureEdge, 2.4, round: true)
+        let armEdge = p.stroke(Self.figureEdge, 5.2, round: true)
+        let halo = p.stroke(Self.figureEdge, 1.3)
+        p.alpha = 1
+        p.drawCircle(0, -32, 8, halo)
+        p.drawCircle(0, -31, 4.4, edge)
+        p.drawCircle(0, -31, 4.4, fill)
+        // The robe's hem moves in the air once he has left the ground.
+        let flutter = sinf(t * 4) * 1.6 * seg(pr, 0.9, 1.6)
+        let body = CGMutablePath()
+        body.moveTo(-6, -26); body.lineTo(6, -26); body.lineTo(10 + flutter, 0)
+        body.quadTo(0, 3 - flutter, -10 + flutter, 0); body.close()
+        let arm = 0.4 + 0.6 * blessing
+        p.drawLine(-5, -24, -14, -28 - arm * 9, armEdge)
+        p.drawLine(5, -24, 14, -28 - arm * 9, armEdge)
+        p.drawPath(body, edge)
+        p.drawPath(body, fill)
+        p.drawLine(-5, -24, -14, -28 - arm * 9, stroke)
+        p.drawLine(5, -24, 14, -28 - arm * 9, stroke)
+        p.restore()
+    }
+
     private func drawCloud(_ p: ScenePainter, _ pr: Float, _ cloudLift: Float) {
-        let gather = eo(seg(pr, 1.0, 2.8))
+        let gather = eo(seg(pr, 1.8, 3.8))
         if gather <= 0 || blobsWhite.isEmpty { return }
-        let inner = clamp01(bell(pr, 3.0, 0.4) + 0.35 * seg(pr, 3.0, 4.2))
+        let inner = clamp01(bell(pr, 4.1, 0.5) + 0.35 * seg(pr, 4.1, 5.4))
         let cy = 74 - cloudLift
         for pi in 0..<3 {
             let x: Float
@@ -206,22 +245,75 @@ nonisolated final class AscensionScene: SceneRenderer {
         p.glow(150, cy + 10, 110, rgb(0xFFF0C0), 0.55 * inner)
     }
 
+    /// Rings of light spreading from the cloud as it takes him.
+    private func drawRings(_ p: ScenePainter, _ pr: Float, _ cloudLift: Float) {
+        p.additive = true
+        for start in Self.ringStarts {
+            let k = seg(pr, start, start + Self.ringDuration)
+            if k <= 0 || k >= 1 { continue }
+            let color = withAlpha(0xFFF3CC, 0.75 * (1 - k))
+            p.drawCircle(150, 78 - cloudLift, 16 + 150 * eo(k), p.stroke(color, 3.5 - 2.5 * k))
+        }
+        p.additive = false
+    }
+
     private func drawPeople(_ p: ScenePainter, _ pr: Float) {
-        let heads = sm(seg(pr, 1.0, 2.0))
         for (di, d) in disciples.enumerated() {
+            // Those nearest him look up first; the wonder spreads outward.
+            let delay = Float(abs(di - 5)) * 0.13
+            let heads = sm(seg(pr, 1.2 + delay, 2.1 + delay))
             p.ellipse(d.x + 4, d.y, 8, 1.6, 0, p.fill(Self.discShadow))
             let lookDir: Float = d.x < 150 ? 1 : -1
-            p.robeFigure(d.x, d.y, d.s * 0.95, d.style, arm: di % 3 == 0 ? heads : 0, tilt: 0.35 * heads * lookDir)
+            p.robeFigure(d.x, d.y, d.s * 0.95, d.style, arm: di % 2 == 0 ? heads : 0, tilt: 0.35 * heads * lookDir)
         }
-        let whites = sm(seg(pr, 3.6, 4.6))
+        let whites = sm(seg(pr, 4.7, 5.6))
         if whites <= 0 { return }
+        let descent = (1 - eo(seg(pr, 4.7, 6.2))) * 46
         for wx in Self.angelX {
-            let wy = Self.ridgeY(n, wx) + 2
+            let wy = Self.ridgeY(n, wx) + 2 - descent
             p.glow(wx, wy - 14, 26, rgb(0xFFFFFF), 0.55 * whites)
             p.alpha = whites
             p.robeFigure(wx, wy, 1.15, angel)
             p.alpha = 1
         }
+    }
+
+    /// Doves fly up from the hill, then keep circling.
+    private func drawDoves(_ p: ScenePainter, _ t: Float, _ pr: Float) {
+        for i in 0..<Self.doveCount {
+            let fi = Float(i)
+            let start = 4.8 + fi * 0.18
+            let flight = eo(seg(pr, start, start + 2.2))
+            if flight <= 0 { continue }
+            let side: Float = i % 2 == 0 ? -1 : 1
+            let homeX = 150 + side * (44 + Float(i / 2) * 34)
+            let homeY = 112 + Float((i * 37) % 64)
+            let x = lerpF(150 + side * 20, homeX, flight) + sinf(t * 0.45 + fi * 1.9) * 16 * flight
+            let y = lerpF(244, homeY, flight) + cosf(t * 0.6 + fi) * 7 * flight
+            let flap = sinf(t * 7 + fi * 2.3)
+            let s = 1.15 - Float(i / 2) * 0.18
+            let wings = CGMutablePath()
+            wings.moveTo(x - 6 * s, y - flap * 3 * s)
+            wings.quadTo(x - 2.5 * s, y - (2 + flap * 2) * s, x, y)
+            wings.quadTo(x + 2.5 * s, y - (2 + flap * 2) * s, x + 6 * s, y - flap * 3 * s)
+            p.drawPath(wings, p.stroke(withAlpha(0xFFFFFF, 0.95 * seg(flight, 0, 0.25)), 1.7 * s, round: true))
+        }
+    }
+
+    /// Soft gold light drifting down over the hill.
+    private func drawFallingLight(_ p: ScenePainter, _ t: Float, _ pr: Float) {
+        let amount = seg(pr, 4.4, 5.8)
+        if amount <= 0 { return }
+        p.additive = true
+        for i in 0..<Self.moteCount {
+            let s = sparks[i]
+            let ag = fmodF(t * 0.07 + s[3] * 0.5 + Float(i) * 0.037, 1)
+            let x = 150 + s[0] * 8 + sinf(t * 0.8 + s[2]) * 7
+            let y = 92 + ag * 190
+            let a = sinf(ag * .pi) * 0.75 * amount
+            p.rect(x, y, 1.7, 1.7, withAlpha(0xFFE9A0, a))
+        }
+        p.additive = false
     }
 
     private struct Disciple { let x, y, s: Float; let style: RobeStyle }

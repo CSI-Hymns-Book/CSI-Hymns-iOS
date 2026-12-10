@@ -6,8 +6,6 @@ nonisolated enum SeasonConfig {
     static let themeKey = "season_theme"
     /// Last season force-push version applied or adopted on this device.
     static let forcePushAppliedKey = "season_force_push_applied"
-    /// Prefix of the one-time intro flags (`season_intro_seen_<introKey>`).
-    static let introSeenPrefix = "season_intro_seen_"
     /// Admin "Local Override Mode" switch and its saved config map (existing iOS admin keys).
     static let adminLocalOverrideKey = "admin_local_override"
     static let adminLocalConfigKey = "admin_local_config"

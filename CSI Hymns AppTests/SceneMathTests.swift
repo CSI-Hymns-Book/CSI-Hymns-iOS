@@ -104,6 +104,20 @@ final class SceneMathTests: XCTestCase {
         XCTAssertEqual(clock.progress, SETTLED_PROGRESS)
     }
 
+    func testReplayRunsASettledIntroAgainFromTheStart() {
+        let clock = SceneClock(TOMB_TIMING, .settled)
+        clock.replay()
+        XCTAssertEqual(clock.phase, .playing)
+        XCTAssertEqual(clock.progress, 0)
+        XCTAssertFalse(clock.flipped)
+    }
+
+    func testReplayDoesNothingForASceneWithoutAnIntro() {
+        let clock = SceneClock(nil, .playing)
+        clock.replay()
+        XCTAssertEqual(clock.phase, .none)
+    }
+
     func testStartPhaseFollowsHeroParameters() {
         XCTAssertEqual(startPhaseFor(.road, intro: true, settled: false, animate: true), .none)
         XCTAssertEqual(startPhaseFor(.tomb, intro: false, settled: false, animate: true), .before)

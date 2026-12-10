@@ -28,12 +28,15 @@ nonisolated struct SceneFit: Equatable {
     }
 }
 
-/// Portrait hero height (Android seasonHeroHeight): the whole scene at the screen width, its top
-/// running up under the status bar, made shorter only when the panel under it would not fit, and
-/// never below `minimum`.
+/// Hero height per point of screen width: a little shorter than the scene (1.2), so the cards under
+/// it sit higher. Only plain sky at the top is cropped; keep-clear content moves down instead.
+nonisolated let seasonHeroAspect: CGFloat = 1.08
+
+/// Portrait hero height (Android seasonHeroHeight): the screen width times `seasonHeroAspect`, made
+/// shorter only when the panel under it would not fit, and never below `minimum`.
 nonisolated func seasonHeroHeight(width: CGFloat, available: CGFloat, panelHeight: CGFloat,
                                   minimum: CGFloat) -> CGFloat {
-    let ideal = width * CGFloat(SCENE_H) / CGFloat(SCENE_W)
+    let ideal = width * seasonHeroAspect
     let room = available - panelHeight
     return max(min(ideal, room), minimum)
 }

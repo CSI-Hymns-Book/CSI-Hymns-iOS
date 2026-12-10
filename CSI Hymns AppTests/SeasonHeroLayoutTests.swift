@@ -9,9 +9,9 @@ final class SeasonHeroLayoutTests: XCTestCase {
     private let topInset: CGFloat = 62
     private let available: CGFloat = 956 - 34
 
-    func testHeroShowsTheWholeSceneWhenThePanelFits() {
+    func testHeroIsALittleShorterThanTheSceneWhenThePanelFits() {
         let h = seasonHeroHeight(width: width, available: available, panelHeight: 300, minimum: 220)
-        XCTAssertEqual(h, width * 1.2, accuracy: 0.001)
+        XCTAssertEqual(h, width * 1.08, accuracy: 0.001)
     }
 
     func testHeroShrinksWhenThePanelNeedsTheRoom() {
@@ -57,6 +57,11 @@ final class SeasonHeroLayoutTests: XCTestCase {
     func testNoSafeTopIgnoresTheKeepLine() {
         let fit = SceneFit(w: 375, h: 367, safeTop: 0, keepTop: 80)
         XCTAssertEqual(fit.dy, -83, accuracy: 0.001)
+    }
+
+    func testAscensionKeepsItsCloudClear() throws {
+        let top = try XCTUnwrap(AscensionScene(SceneEnv(texScale: 1)).keepClearTop)
+        XCTAssertEqual(top, 32, accuracy: 0.001)
     }
 
     func testGoodFridayKeepsTheSunAndCentreCrossClear() throws {

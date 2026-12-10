@@ -106,6 +106,9 @@ nonisolated final class TombScene: SceneRenderer {
         stoneClip.addCircle(0, 0, Self.SR)
     }
 
+    /// The top of the night moon. The garden (day only) has no moon to protect.
+    var keepClearTop: Float? { rockN == nil ? nil : 50 }
+
     func draw(_ p: ScenePainter, _ t: Float, _ progress: Float) {
         let pr = progress
         let k: Float = rockN == nil ? 1 : (rockD == nil ? 0 : sm(seg(pr, 1.0, 3.0)))

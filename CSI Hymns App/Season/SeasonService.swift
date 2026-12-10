@@ -62,14 +62,6 @@ final class SeasonService {
         userEnabled = enabled
     }
 
-    func hasSeenIntro(_ key: String) -> Bool {
-        UserDefaults.standard.bool(forKey: SeasonConfig.introSeenPrefix + key)
-    }
-
-    func markIntroSeen(_ key: String) {
-        UserDefaults.standard.set(true, forKey: SeasonConfig.introSeenPrefix + key)
-    }
-
     /// Runs after each successful config fetch (never on a failure).
     func applyForcePush(serverVersion: Int?) {
         let defaults = UserDefaults.standard
