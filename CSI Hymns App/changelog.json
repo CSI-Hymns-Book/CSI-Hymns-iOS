@@ -1,5 +1,17 @@
 [
     {
+        "title": "Share Christmas Carols with a QR Code 🎄",
+        "version": "6.1.4",
+        "date": "11-12-2026",
+        "changes": [
+            "NEW Share Christmas carols with a QR code — all carols, one church or a single song",
+            "NEW Anyone can scan it and read the carols in their browser, even without the app, and new songs show up automatically",
+            "NEW If the app is installed, a shared carol link opens straight in it",
+            "IMPROVED App version matches the Android app (6.1.4) so both stay in step",
+            "Thank you for using CSI Hymns! Report any issues from the app or Settings"
+        ]
+    },
+    {
         "title": "Lent to Pentecost Season Theme, Christmas Order of Service & Carol Credits ✝️🎄",
         "version": "6.1.3",
         "date": "07-12-2026",
