@@ -13,7 +13,7 @@ nonisolated struct IntroTiming: Equatable, Sendable {
 }
 
 nonisolated let TOMB_TIMING = IntroTiming(fullRateUntil: 4.2, flipAt: 2.4, settleAt: 4.2)
-nonisolated let ASCENSION_TIMING = IntroTiming(fullRateUntil: 4.6, flipAt: 3.2, settleAt: 14)
+nonisolated let ASCENSION_TIMING = IntroTiming(fullRateUntil: 7.6, flipAt: 4.2, settleAt: 14)
 
 nonisolated func introTimingFor(_ kind: SeasonSceneKind) -> IntroTiming? {
     switch kind {
@@ -75,6 +75,14 @@ nonisolated final class SceneClock {
 
     /// Forget the last frame time so a pause does not show up as a jump.
     func resetGap() { lastNanos = -1 }
+
+    /// Plays the intro again from the start (play button, or coming back to the app).
+    func replay() {
+        guard timing != nil else { return }
+        phase = .playing
+        progress = 0
+        resetGap()
+    }
 
     /// Tap during the intro: jump to the end.
     func skip() {

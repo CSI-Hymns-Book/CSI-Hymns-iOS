@@ -21,9 +21,10 @@ private final class HeroModel {
 ///
 /// Textures are generated once per scene off the main thread (a plain sky shows until ready) and
 /// dropped when the view disappears. Ambient motion runs at about 30 fps while `animate` is true and
-/// pauses after 45 s without a touch (a touch resumes it). TOMB and ASCENSION can play their intro
-/// once (`intro`); a tap during the intro skips to its end. `onIntroFlip` reports whether the text
-/// should show the after state (once at start and again when it changes).
+/// pauses after 45 s without a touch (a touch resumes it). TOMB and ASCENSION can play an intro
+/// (`intro`): it plays each time the hero appears or the app comes back to the foreground, and from
+/// the play button at the bottom left. A tap on the scene during the intro skips to its end.
+/// `onIntroFlip` reports whether the text should show the after state (at start and on each change).
 struct SeasonHeroView: View {
     let scene: SeasonSceneKind
     var lentDay = 1
@@ -38,6 +39,8 @@ struct SeasonHeroView: View {
     private static let idleTimeout: TimeInterval = 45
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var wasInBackground = false
     @State private var renderer: SceneRenderer?
     @State private var model: HeroModel?
     @State private var idle = false
@@ -71,10 +74,36 @@ struct SeasonHeroView: View {
         .clipped()
         .contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in touched() })
+        .overlay(alignment: .bottomLeading) {
+            if canReplay && renderer != nil {
+                SeasonReplayButton {
+                    AppHaptics.tap()
+                    replay()
+                }
+                .padding(14)
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { wasInBackground = true }
+            if phase == .active && wasInBackground {
+                wasInBackground = false
+                replay()
+            }
+        }
         .task(id: buildKey) { await build(buildKey) }
         .onChange(of: animate) { _, _ in applyStillIfNeeded() }
         .onDisappear { renderer = nil }
+    }
+
+    private var canReplay: Bool { intro && animate && introTimingFor(scene) != nil }
+
+    private func replay() {
+        guard canReplay, let model else { return }
+        model.clock.replay()
+        model.lastTouch = Date()
+        idle = false
+        publish(model)
     }
 
     private var buildKey: BuildKey {
@@ -145,5 +174,25 @@ struct SeasonHeroView: View {
             model.clock.resetGap()
             idle = false
         }
+    }
+}
+
+/// Small round play button that runs the season intro again.
+private struct SeasonReplayButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "play.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.black.opacity(0.35)))
+                .overlay(Circle().stroke(Color.white.opacity(0.65), lineWidth: 1))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Replay animation")
     }
 }

@@ -14,13 +14,10 @@ struct SeasonLandingView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flipped = false
-    @State private var seenBefore = false
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-    @State private var loadedKey: String?
     @State private var panelHeight: CGFloat = 0
     private let appConfig = AppConfigService.shared
     private let ambience = FestiveAmbience.shared
-    private let season = SeasonService.shared
 
     private var baseKey: String? { SeasonTexts.present(day).introKey }
 
@@ -28,7 +25,7 @@ struct SeasonLandingView: View {
     private var animate: Bool { ambience.level != .off && !lowPower && !reduceMotion }
 
     var body: some View {
-        let presentation = SeasonTexts.present(day, introDone: baseKey == nil || flipped || seenBefore)
+        let presentation = SeasonTexts.present(day, introDone: baseKey == nil || flipped)
         let colors = SeasonPanelColors(presentation.panel)
         NavigationStack {
             GeometryReader { geo in
@@ -65,22 +62,13 @@ struct SeasonLandingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             // White status icons over a dark sky (Android LightStatusIconsOver).
-            .toolbarColorScheme(presentation.scene.hasDarkSky(introFlipped: flipped || seenBefore) ? .dark : nil,
+            .toolbarColorScheme(presentation.scene.hasDarkSky(introFlipped: flipped) ? .dark : nil,
                                 for: .navigationBar)
             .toolbar { heroToolbar(presentation) }
         }
-        .onAppear(perform: loadIntroState)
-        .onChange(of: baseKey) { _, _ in loadIntroState() }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
-    }
-
-    private func loadIntroState() {
-        guard loadedKey != baseKey || baseKey == nil else { return }
-        loadedKey = baseKey
-        seenBefore = baseKey.map(season.hasSeenIntro) ?? false
-        flipped = seenBefore
     }
 
     private func hero(_ p: SeasonPresentation, safeTop: CGFloat = 0) -> some View {
@@ -88,15 +76,11 @@ struct SeasonLandingView: View {
             SeasonHeroView(
                 scene: p.scene,
                 lentDay: min(max(day.lentDay, 1), 40),
-                intro: baseKey != nil && !seenBefore,
-                settled: (baseKey != nil && seenBefore) || p.showsAfterState,
+                // Easter Day and Ascension Day, plus the rest of Ascensiontide.
+                intro: baseKey != nil || p.showsAfterState,
                 animate: animate,
                 safeTop: safeTop,
-                onIntroFlip: { done in
-                    guard done, !flipped else { return }
-                    flipped = true
-                    if let key = baseKey { season.markIntroSeen(key) }
-                }
+                onIntroFlip: { flipped = $0 }
             )
         }
     }
