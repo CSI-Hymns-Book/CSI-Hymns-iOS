@@ -23,6 +23,7 @@ public struct ChurchDetailView: View {
     @State private var sharing: CarolShare?
     @State private var isSearching = false
     @State private var searchText = ""
+    @State private var carolSearch = CarolSearchCache()
     @FocusState private var searchFocused: Bool
     
     public init(church: CarolChurch) {
@@ -30,8 +31,8 @@ public struct ChurchDetailView: View {
     }
     
     private var churchSongs: [CarolSong] { service.songs(for: church.id) }
-    /// The songs after the search box, matching English and Kannada alike.
-    private var visibleSongs: [CarolSong] { CarolSearch.filter(churchSongs, query: searchText) }
+    /// The songs after the search box, matching English and Kannada alike, best match first.
+    private var visibleSongs: [CarolSong] { carolSearch.search(churchSongs, query: searchText) ?? churchSongs }
     private var churchPdfs: [CarolPdf] { service.pdfs(for: church.id) }
     private var legacyItems: [ChristmasCarol] { service.legacyCarols(forChurchName: church.name) }
     
@@ -178,6 +179,7 @@ public struct ChurchDetailView: View {
                 Button { searchText = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.inkMuted) }
                     .accessibilityLabel("Clear search")
             }
+            VoiceSearchButton(text: $searchText, tint: palette.gold)
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .festiveGlass(cornerRadius: 26, high: true)

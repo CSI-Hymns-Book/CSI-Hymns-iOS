@@ -335,5 +335,49 @@ if case .forceApply(let v, _) = firstFetch { appliedSim = v }
 check(appliedSim == 1, "push: force records the applied version")
 check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: appliedSim, serverChristmas: true) == .noOp, "push: after a force the next equal-version fetch is a no-op")
 
+// Spoken search: Apple has no Kannada recognizer, so Kannada speech arrives in Hindi script
+// (Devanagari) or as rough English letters. Both have to find the song.
+check(CarolSearch.plain("परिशुद्ध") == CarolSearch.plain("ಪರಿಶುದ್ಧ"), "voice: Hindi script becomes Kannada script")
+check(CarolSearch.plain("१२") == "12", "voice: Hindi digits become 0-9")
+check(found("येसु").contains(joyCarol.id), "voice: Hindi-script ಯೇಸು finds the carol")
+
+let sabbathKeerthane = Hymn(number: 214, title: "Aacharisu Vishraantidinavannu", signature: "",
+                            lyricsKannada: "", lyricsEnglish: "Aacharisu Vishraantidinavannu - Bahu Bhaktibhaavadim\n1. Kaarunya moortiyu Dhaariniyanellaa", type: "keerthane")
+let holyHymn = Hymn(number: 12, title: "Holy holy holy", signature: "11.12.12.10",
+                    lyricsKannada: "ಪರಿಶುದ್ಧ ಪರಿಶುದ್ಧ ಪರಿಶುದ್ಧ ಕರ್ತನೇ", lyricsEnglish: "")
+let abideHymn = Hymn(number: 120, title: "Abide with me", signature: "10.10.10.10",
+                     lyricsKannada: "ನನ್ನೊಂದಿಗಿರು ಕರ್ತನೇ", lyricsEnglish: "Abide with me fast falls the eventide")
+let hymnIndex = HymnSearchIndex(hymns: [sabbathKeerthane, holyHymn, abideHymn])
+func hymnsFound(_ query: String) -> [Int]? { hymnIndex.search(query)?.map(\.number) }
+
+check(hymnsFound("") == nil && hymnsFound("  ") == nil, "hymn search: no words means no filtering")
+check(hymnsFound("vishrantidina") == [214], "hymn search: one 'a' still finds Vishraantidina")
+check(hymnsFound("vishrantidenavanu") == [214], "hymn search: a wrong vowel still finds the song")
+check(hymnsFound("dhaariniyanella") == [214], "hymn search: words deep in the lyrics are searched")
+check(hymnsFound("परिशुद्ध") == [12], "hymn search: Hindi-script speech finds Kannada lyrics")
+check(hymnsFound("kartane") == [12, 120], "hymn search: English letters find Kannada lyrics")
+check(hymnsFound("kartane parishuddha") == [12], "hymn search: two words both have to match")
+check(hymnsFound("hymn number 120") == [120], "hymn search: 'hymn number' is ignored")
+check(hymnsFound("12") == [12, 120], "hymn search: the exact number comes first")
+check(hymnsFound("१२")?.first == 12, "hymn search: Hindi digits find the number")
+check(hymnsFound("abide with me fast zebra") == [120], "hymn search: one misheard word in a long phrase is forgiven")
+check(hymnsFound("zebra") == [], "hymn search: an unrelated word finds nothing")
+
+// Carols use the same forgiving, ranked search for voice.
+let carolIndex = SongSearchIndex(carols: carolLibrary)
+func carolsFound(_ query: String) -> [UUID]? { carolIndex.search(query)?.map(\.id) }
+check(carolsFound("") == nil, "carol voice search: no words means no filtering")
+check(carolsFound("yesu janisidanu")?.first == joyCarol.id, "carol voice search: a spoken Kannada line finds the carol")
+check(carolsFound("येसु क्रिस्तनु")?.first == joyCarol.id, "carol voice search: Hindi-script speech finds the Kannada carol")
+check(carolsFound("carol number 12") == [joyCarol.id], "carol voice search: 'carol number' is ignored")
+check(carolsFound("bethlehem nakshatra minugitu zebra") == [starCarol.id], "carol voice search: one misheard word is forgiven")
+check(carolsFound("zebra") == [], "carol voice search: an unrelated word finds nothing")
+
+// Kannada vowel signs that Unicode can split in two (ೊ = ೆ + ೂ) must stay whole after cleaning.
+check(CarolSearch.phoneticKey(CarolSearch.plain("ಕೊಡು")) == CarolSearch.phoneticKey("ಕೊಡು"), "search: a cleaned ೊ keeps its sound")
+check(hymnsFound("ಕರ್ತನೇ") == [12, 120], "hymn search: Kannada with ೇ finds the lyrics")
+let kodoHymn = Hymn(number: 7, title: "Kodu", signature: "", lyricsKannada: "ನಿನ್ನ ಕೃಪೆಯನ್ನು ಕೊಡು ಕರ್ತ", lyricsEnglish: "")
+check(HymnSearchIndex(hymns: [kodoHymn, holyHymn]).search("ಕೊಡು")?.first?.number == 7, "hymn search: spoken ಕೊಡು finds its song")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

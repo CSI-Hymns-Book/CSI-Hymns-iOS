@@ -5,8 +5,14 @@ import Observation
 public final class ChristmasCarolsListViewModel {
     public var searchQuery = ""
     public var isShowingCreateChurch = false
+    @ObservationIgnored private let carolSearch = CarolSearchCache()
 
     public init() {}
+
+    /// Carols from every church that match the search, best first. Empty when not searching.
+    func matchingSongs(in songs: [CarolSong]) -> [CarolSong] {
+        carolSearch.search(songs, query: searchQuery) ?? []
+    }
 
     public func filteredChurches(_ churches: [CarolChurch], service: ChristmasCarolsService) -> [CarolChurch] {
         guard !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return churches }
@@ -107,7 +113,11 @@ private struct FestiveCarolsScreen: View {
         return (favourites, recents)
     }
 
+    /// The most song matches shown at once; speaking or typing more narrows them.
+    private static let maxSongMatches = 40
+
     var body: some View {
+        let songMatches = Array(viewModel.matchingSongs(in: service.songs).prefix(Self.maxSongMatches))
         ZStack(alignment: .bottomTrailing) {
             LinearGradient(colors: palette.screenGradient, startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 0) {
@@ -115,10 +125,12 @@ private struct FestiveCarolsScreen: View {
                 searchBar.padding(.horizontal, 16).padding(.vertical, 10)
                 if service.isLoading && service.churches.isEmpty {
                     FestiveShimmerRows()
-                } else if churches.isEmpty {
+                } else if !viewModel.searchQuery.isEmpty && churches.isEmpty && songMatches.isEmpty {
+                    noMatches
+                } else if churches.isEmpty && songMatches.isEmpty {
                     emptyState
                 } else {
-                    churchList
+                    churchList(songMatches: songMatches)
                 }
             }
             createButton
@@ -133,20 +145,64 @@ private struct FestiveCarolsScreen: View {
             if !viewModel.searchQuery.isEmpty {
                 Button { viewModel.searchQuery = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(palette.inkMuted) }
             }
+            VoiceSearchButton(text: $viewModel.searchQuery, tint: palette.gold)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .festiveGlass(cornerRadius: 28, high: true)
     }
 
-    private var churchList: some View {
+    private func churchList(songMatches: [CarolSong]) -> some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                if viewModel.searchQuery.isEmpty { yourCarols }
+                if viewModel.searchQuery.isEmpty {
+                    yourCarols
+                } else if !songMatches.isEmpty {
+                    sectionHeading("Songs")
+                    ForEach(songMatches) { song in matchingSongRow(song) }
+                    if !churches.isEmpty { sectionHeading("Churches") }
+                }
                 ForEach(churches) { church in churchRow(church) }
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 100)
         }
         .refreshable { await onSync() }
+    }
+
+    private func sectionHeading(_ text: String) -> some View {
+        Text(text.uppercased()).font(.system(size: 10.5, weight: .bold)).tracking(1.2).foregroundStyle(palette.gold)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 4).padding(.top, 10).padding(.bottom, 2)
+    }
+
+    /// A carol found by the search, from any church; opens straight into the reader.
+    private func matchingSongRow(_ song: CarolSong) -> some View {
+        let churchName = service.churches.first { $0.id == song.churchId }?.name ?? ""
+        let churchSongs = service.songs(for: song.churchId)
+        let label = [song.songNumber.map { "No. \($0)" }, churchName.isEmpty ? nil : churchName]
+            .compactMap { $0 }.joined(separator: " · ")
+        let firstLine = CarolBilingual.split(song.lyrics).kannada
+            .split(whereSeparator: \.isNewline).first.map(String.init)
+        return NavigationLink(destination: CarolReaderView(songs: churchSongs.isEmpty ? [song] : churchSongs,
+                                                          startId: song.id, churchName: churchName)) {
+            FestiveSongRow(label: label.isEmpty ? "Carol" : label, title: song.title,
+                           subtitle: firstLine, badgeBackground: palette.pineBackground) {
+                FestiveCarolBadge()
+            } trailing: {
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(palette.gold.opacity(0.8))
+            }
+        }
+        .buttonStyle(FestivePressStyle())
+    }
+
+    private var noMatches: some View {
+        VStack(spacing: 10) {
+            Text("No carols match “\(viewModel.searchQuery)”.")
+                .font(.system(size: 15)).foregroundStyle(palette.inkMuted).multilineTextAlignment(.center)
+            Text("Try saying a different line, or switch the language next to the mic.")
+                .font(.system(size: 13)).foregroundStyle(palette.inkMuted.opacity(0.8)).multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 32).padding(.top, 48)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private func churchRow(_ church: CarolChurch) -> some View {
