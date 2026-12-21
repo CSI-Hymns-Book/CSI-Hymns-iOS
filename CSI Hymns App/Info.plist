@@ -36,6 +36,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Say a song number or a line you remember to find hymns, keerthanes and carols by voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>What you say is turned into text, by Apple, to search the songs.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Admins can project songs to FreeShow running on the same Wi-Fi network.</string>
 	<key>NSUserNotificationsUsageDescription</key>

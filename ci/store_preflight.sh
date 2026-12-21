@@ -15,6 +15,17 @@ mkdir -p "$OUT_DIR"
 export PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:/opt/homebrew/bin:$PATH"
 export BUNDLE_PATH="${BUNDLE_PATH:-$HOME/.ci-cache/bundle}"
 
+# fastlane needs strict JSON, but the key may have been pasted with real line breaks inside the "key"
+# string: give it a clean private copy, removed when this script ends.
+if [ -n "${ASC_API_KEY:-}" ] && [ -f "$ASC_API_KEY" ]; then
+    clean_key="$(mktemp)"
+    trap 'rm -f "$clean_key"' EXIT
+    if python3 -c 'import json,sys; json.dump(json.load(open(sys.argv[1]), strict=False), open(sys.argv[2], "w"))' \
+        "$ASC_API_KEY" "$clean_key" 2>/dev/null; then
+        export ASC_API_KEY="$clean_key"
+    fi
+fi
+
 args=(--out "$OUT_DIR/store.env" --version "${VERSION_NAME:-}")
 [ -n "${STORE_ANDROID_PACKAGE:-}" ] && args+=(--android "$STORE_ANDROID_PACKAGE")
 [ -n "${STORE_IOS_BUNDLE_ID:-}" ] && args+=(--ios "$STORE_IOS_BUNDLE_ID")

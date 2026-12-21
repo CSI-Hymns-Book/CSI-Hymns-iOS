@@ -41,6 +41,31 @@ public enum ChristmasModeResolver {
     }
 }
 
+// MARK: - Christmas force push
+
+/// What to do with the admin's "Force Christmas config push" on one remote fetch.
+public enum ChristmasForcePushOutcome: Equatable, Sendable {
+    /// Nothing to do: normal resolution (the user's own choice wins if set).
+    case noOp
+    /// First run with this feature: remember the server version without touching the user's choice.
+    case adoptVersion(Int)
+    /// A newer push: drop the user's choice, use the server value, and remember the version.
+    case forceApply(version: Int, christmas: Bool)
+}
+
+/// Decides, once per push, whether the server's Christmas value overrides what the user chose.
+/// The admin bumps `christmas_force_push_version`; each phone applies a given version at most once.
+public enum ChristmasForcePush {
+    public static func decide(serverVersion: Int?, appliedVersion: Int?, serverChristmas: Bool?) -> ChristmasForcePushOutcome {
+        guard let serverVersion else { return .noOp }
+        guard let appliedVersion else { return .adoptVersion(serverVersion) }
+        guard serverVersion != appliedVersion else { return .noOp }
+        // Without the server's Christmas value there is nothing to apply, so keep the push pending.
+        guard let serverChristmas else { return .noOp }
+        return .forceApply(version: serverVersion, christmas: serverChristmas)
+    }
+}
+
 // MARK: - Secrets
 
 public enum FestiveSecret: String, CaseIterable, Sendable {

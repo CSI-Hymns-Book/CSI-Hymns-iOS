@@ -251,6 +251,22 @@ while cursor < instant("2028-12-31T12:00:00Z") {
 }
 check(greetingDays == 3 && greetingWrong == 0, "Christmas Day shows only on 25 December across 2026-2028")
 
+// Carol credits: optional "Lyrics Composition By" / "Music Composition By" text.
+check(CarolCredits.normalize("   ") == nil && CarolCredits.normalize(nil) == nil, "credits: blank means not given")
+check(CarolCredits.normalize("  Fanny Crosby ") == "Fanny Crosby", "credits: names are trimmed")
+let noCredits = CarolSong(churchId: UUID(), title: "t", lyrics: "x", createdByUserId: UUID(), lyricsBy: "  ", musicBy: "")
+check(noCredits.creditLines.isEmpty && noCredits.lyricsBy == nil && noCredits.musicBy == nil, "credits: a song without credits shows none")
+let bothCredits = CarolSong(churchId: UUID(), title: "t", lyrics: "x", createdByUserId: UUID(), lyricsBy: "A", musicBy: "B")
+check(bothCredits.creditLines.map(\.label) == ["Lyrics Composition By", "Music Composition By"] && bothCredits.creditLines.map(\.name) == ["A", "B"], "credits: lyrics first, exact labels")
+let musicOnly = CarolSong(churchId: UUID(), title: "t", lyrics: "x", createdByUserId: UUID(), musicBy: "J. S. Bach")
+check(musicOnly.creditLines.count == 1 && musicOnly.creditLines[0].label == "Music Composition By", "credits: only the filled one shows")
+let creditJSON = Data(#"{"id":"11111111-1111-1111-1111-111111111111","church_id":"22222222-2222-2222-2222-222222222222","title":"T","lyrics":"x","scale":"C Major","created_by_user_id":"33333333-3333-3333-3333-333333333333","created_at":"2026-11-25T10:00:00Z","lyrics_by":"Writer","music_by":"Composer"}"#.utf8)
+let creditDecoder = JSONDecoder(); creditDecoder.dateDecodingStrategy = .iso8601
+let decodedCredit = try? creditDecoder.decode(CarolSong.self, from: creditJSON)
+check(decodedCredit?.lyricsBy == "Writer" && decodedCredit?.musicBy == "Composer", "credits: read from lyrics_by and music_by")
+let oldJSON = Data(#"{"id":"11111111-1111-1111-1111-111111111111","church_id":"22222222-2222-2222-2222-222222222222","title":"T","lyrics":"x","scale":"C Major","created_by_user_id":"33333333-3333-3333-3333-333333333333","created_at":"2026-11-25T10:00:00Z"}"#.utf8)
+check((try? creditDecoder.decode(CarolSong.self, from: oldJSON))?.creditLines.isEmpty == true, "credits: songs saved before the columns existed still load")
+
 // Carol search: English finds Kannada by sound, Kannada finds English, numbers ignore verse numbers.
 func carol(_ title: String, _ number: String?, _ lyrics: String, scale: String = "C Major") -> CarolSong {
     CarolSong(churchId: UUID(), title: title, songNumber: number, lyrics: lyrics, scale: scale, createdByUserId: UUID())
@@ -303,6 +319,65 @@ check(ChristmasModeResolver.resolve(manual: nil, remote: true, cachedRemote: fal
 check(ChristmasModeResolver.resolve(manual: nil, remote: nil, cachedRemote: true, season: false) == true, "mode: offline uses the last server value")
 check(ChristmasModeResolver.resolve(manual: nil, remote: nil, cachedRemote: nil, season: true) == true, "mode: with nothing else the season decides")
 check(ChristmasModeResolver.resolve(manual: true, remote: nil, cachedRemote: nil, season: false) == true, "mode: manual ON survives an offline relaunch")
+
+// Christmas force push: applied once per admin push, then the user's toggle wins again.
+check(ChristmasForcePush.decide(serverVersion: nil, appliedVersion: 3, serverChristmas: true) == .noOp, "push: missing server version is a no-op")
+check(ChristmasForcePush.decide(serverVersion: nil, appliedVersion: nil, serverChristmas: true) == .noOp, "push: missing server version with nothing stored is a no-op")
+check(ChristmasForcePush.decide(serverVersion: 0, appliedVersion: nil, serverChristmas: true) == .adoptVersion(0), "push: first run adopts the version silently")
+check(ChristmasForcePush.decide(serverVersion: 4, appliedVersion: nil, serverChristmas: nil) == .adoptVersion(4), "push: first run adopts even without a Christmas value")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: 0, serverChristmas: true) == .forceApply(version: 1, christmas: true), "push: a newer push forces the server value on")
+check(ChristmasForcePush.decide(serverVersion: 2, appliedVersion: 1, serverChristmas: false) == .forceApply(version: 2, christmas: false), "push: a newer push forces the server value off")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: 1, serverChristmas: true) == .noOp, "push: same version is a no-op")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: 0, serverChristmas: nil) == .noOp, "push: not consumed when the server Christmas value is missing")
+var appliedSim: Int? = 0
+let firstFetch = ChristmasForcePush.decide(serverVersion: 1, appliedVersion: appliedSim, serverChristmas: true)
+if case .forceApply(let v, _) = firstFetch { appliedSim = v }
+check(appliedSim == 1, "push: force records the applied version")
+check(ChristmasForcePush.decide(serverVersion: 1, appliedVersion: appliedSim, serverChristmas: true) == .noOp, "push: after a force the next equal-version fetch is a no-op")
+
+// Spoken search: Apple has no Kannada recognizer, so Kannada speech arrives in Hindi script
+// (Devanagari) or as rough English letters. Both have to find the song.
+check(CarolSearch.plain("परिशुद्ध") == CarolSearch.plain("ಪರಿಶುದ್ಧ"), "voice: Hindi script becomes Kannada script")
+check(CarolSearch.plain("१२") == "12", "voice: Hindi digits become 0-9")
+check(found("येसु").contains(joyCarol.id), "voice: Hindi-script ಯೇಸು finds the carol")
+
+let sabbathKeerthane = Hymn(number: 214, title: "Aacharisu Vishraantidinavannu", signature: "",
+                            lyricsKannada: "", lyricsEnglish: "Aacharisu Vishraantidinavannu - Bahu Bhaktibhaavadim\n1. Kaarunya moortiyu Dhaariniyanellaa", type: "keerthane")
+let holyHymn = Hymn(number: 12, title: "Holy holy holy", signature: "11.12.12.10",
+                    lyricsKannada: "ಪರಿಶುದ್ಧ ಪರಿಶುದ್ಧ ಪರಿಶುದ್ಧ ಕರ್ತನೇ", lyricsEnglish: "")
+let abideHymn = Hymn(number: 120, title: "Abide with me", signature: "10.10.10.10",
+                     lyricsKannada: "ನನ್ನೊಂದಿಗಿರು ಕರ್ತನೇ", lyricsEnglish: "Abide with me fast falls the eventide")
+let hymnIndex = HymnSearchIndex(hymns: [sabbathKeerthane, holyHymn, abideHymn])
+func hymnsFound(_ query: String) -> [Int]? { hymnIndex.search(query)?.map(\.number) }
+
+check(hymnsFound("") == nil && hymnsFound("  ") == nil, "hymn search: no words means no filtering")
+check(hymnsFound("vishrantidina") == [214], "hymn search: one 'a' still finds Vishraantidina")
+check(hymnsFound("vishrantidenavanu") == [214], "hymn search: a wrong vowel still finds the song")
+check(hymnsFound("dhaariniyanella") == [214], "hymn search: words deep in the lyrics are searched")
+check(hymnsFound("परिशुद्ध") == [12], "hymn search: Hindi-script speech finds Kannada lyrics")
+check(hymnsFound("kartane") == [12, 120], "hymn search: English letters find Kannada lyrics")
+check(hymnsFound("kartane parishuddha") == [12], "hymn search: two words both have to match")
+check(hymnsFound("hymn number 120") == [120], "hymn search: 'hymn number' is ignored")
+check(hymnsFound("12") == [12, 120], "hymn search: the exact number comes first")
+check(hymnsFound("१२")?.first == 12, "hymn search: Hindi digits find the number")
+check(hymnsFound("abide with me fast zebra") == [120], "hymn search: one misheard word in a long phrase is forgiven")
+check(hymnsFound("zebra") == [], "hymn search: an unrelated word finds nothing")
+
+// Carols use the same forgiving, ranked search for voice.
+let carolIndex = SongSearchIndex(carols: carolLibrary)
+func carolsFound(_ query: String) -> [UUID]? { carolIndex.search(query)?.map(\.id) }
+check(carolsFound("") == nil, "carol voice search: no words means no filtering")
+check(carolsFound("yesu janisidanu")?.first == joyCarol.id, "carol voice search: a spoken Kannada line finds the carol")
+check(carolsFound("येसु क्रिस्तनु")?.first == joyCarol.id, "carol voice search: Hindi-script speech finds the Kannada carol")
+check(carolsFound("carol number 12") == [joyCarol.id], "carol voice search: 'carol number' is ignored")
+check(carolsFound("bethlehem nakshatra minugitu zebra") == [starCarol.id], "carol voice search: one misheard word is forgiven")
+check(carolsFound("zebra") == [], "carol voice search: an unrelated word finds nothing")
+
+// Kannada vowel signs that Unicode can split in two (ೊ = ೆ + ೂ) must stay whole after cleaning.
+check(CarolSearch.phoneticKey(CarolSearch.plain("ಕೊಡು")) == CarolSearch.phoneticKey("ಕೊಡು"), "search: a cleaned ೊ keeps its sound")
+check(hymnsFound("ಕರ್ತನೇ") == [12, 120], "hymn search: Kannada with ೇ finds the lyrics")
+let kodoHymn = Hymn(number: 7, title: "Kodu", signature: "", lyricsKannada: "ನಿನ್ನ ಕೃಪೆಯನ್ನು ಕೊಡು ಕರ್ತ", lyricsEnglish: "")
+check(HymnSearchIndex(hymns: [kodoHymn, holyHymn]).search("ಕೊಡು")?.first?.number == 7, "hymn search: spoken ಕೊಡು finds its song")
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

@@ -223,6 +223,8 @@ public struct OrderOfServiceListView: View {
                     .swipeToNavigate(selectedTab: $selectedTab, maxTab: maxTab)
                 }
             }
+            .seasonTopStrip()
+            .seasonToolbarBadge()
             .navigationTitle("ಆರಾಧನಾ ಕ್ರಮ / Liturgies")
             .navigationBarTitleDisplayMode(.inline)
             .csiGlassNavigationBar(theme: theme)

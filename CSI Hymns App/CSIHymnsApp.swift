@@ -68,6 +68,8 @@ struct CSIHymnsApp: App {
                     RootTabView()
                         .preferredColorScheme(themeManager.preferredColorScheme)
                         .onOpenURL { url in
+                            // A shared carol (QR code or the web page's "Open app" button).
+                            if CarolShareHandoff.shared.handle(url: url) { return }
                             // csihymns://carols?from=<bundleId> from an allowlisted partner app (YKC One)
                             CarolHandoff.shared.handle(url: url)
                         }

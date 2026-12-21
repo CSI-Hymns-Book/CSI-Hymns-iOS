@@ -193,6 +193,8 @@ public struct CustomCategoriesView: View {
                     }
                 }
             }
+            .seasonTopStrip()
+            .seasonToolbarBadge()
             .navigationTitle("Categories")
             .navigationBarTitleDisplayMode(.inline)
             .csiGlassNavigationBar(theme: theme)

@@ -4,7 +4,7 @@
 # Used by the Jenkinsfile, one subcommand per stage, and runnable by hand from any
 # checkout of the repo:
 #   bash ci/ios_build.sh info      read version/build, install Secrets.plist, resolve packages
-#   bash ci/ios_build.sh test      run the swiftc logic checks in scripts/ (no simulator)
+#   bash ci/ios_build.sh test      run the swiftc logic checks in scripts/ and the XCTest unit tests (simulator)
 #   bash ci/ios_build.sh archive   xcodebuild archive (Release, generic iOS device)
 #   bash ci/ios_build.sh export    export a signed App Store IPA, verify it, copy it to build/ci/artifacts
 #   bash ci/ios_build.sh set-build N   use build number N (picked by the Store Check stage) from here on
@@ -16,6 +16,7 @@
 #                           CURRENT_PROJECT_VERSION; the project file is never edited)
 #   SECRETS_PLIST_SOURCE    agent-local Secrets.plist (default ~/.ci-secrets/csi-hymns-ios/Secrets.plist)
 #   SPM_CACHE_DIR           where Swift packages are cloned (default ~/Library/Caches/ci-spm/csi-hymns-ios)
+#   TEST_SIMULATOR          simulator for the unit tests (default: the first available iPhone)
 set -euo pipefail
 
 # Jenkins drives the agent over SSH with a minimal PATH.
@@ -172,11 +173,38 @@ cmd_info() {
     echo "------------------------------------------------------------"
 }
 
+# Name of the simulator the unit tests run on: TEST_SIMULATOR, else the first available iPhone.
+pick_test_simulator() {
+    if [ -n "${TEST_SIMULATOR:-}" ]; then
+        printf '%s\n' "$TEST_SIMULATOR"
+        return
+    fi
+    xcrun simctl list devices available \
+        | sed -n -E 's/^[[:space:]]+(iPhone[^(]*[^ (])[[:space:]]+\([0-9A-F-]{36}\).*/\1/p' \
+        | head -1
+}
+
 cmd_test() {
-    # The project has no XCTest target; these compile the pure logic with swiftc and run it.
+    # Pure logic compiled with swiftc and run (seconds).
     sh scripts/check-freeshow-formatter.sh
     sh scripts/check-lyrics-ticket-format.sh
     sh scripts/festive-logic-check/run.sh
+
+    # XCTest unit tests (target "CSI Hymns AppTests") on a simulator; no signing needed.
+    local simulator
+    simulator="$(pick_test_simulator)"
+    [ -n "$simulator" ] || die "No available iPhone simulator for the unit tests (set TEST_SIMULATOR)."
+    echo "Unit tests on simulator: $simulator"
+    xcodebuild test \
+        -project "$PROJECT" \
+        -scheme "$SCHEME" \
+        -destination "platform=iOS Simulator,name=$simulator" \
+        -derivedDataPath "$OUT_DIR/test-derived-data" \
+        -clonedSourcePackagesDirPath "$SPM_CACHE" \
+        -onlyUsePackageVersionsFromResolvedFile \
+        -only-testing:"CSI Hymns AppTests" \
+        CODE_SIGNING_ALLOWED=NO \
+        -quiet
 }
 
 cmd_archive() {

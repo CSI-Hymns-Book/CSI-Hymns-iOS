@@ -67,6 +67,11 @@ struct CarolLyricsPage: View {
                 Text("Scale · \(song.scale)")
                     .font(.system(size: 13)).foregroundStyle(palette.inkMuted)
             }
+            ForEach(song.creditLines, id: \.label) { credit in
+                Text("\(credit.label) · \(credit.name)")
+                    .font(.system(size: 13)).foregroundStyle(palette.inkMuted)
+                    .multilineTextAlignment(.center)
+            }
             Capsule().fill(palette.gold.opacity(0.5)).frame(width: 44, height: 2).padding(.top, 6)
         }
     }

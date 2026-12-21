@@ -94,6 +94,8 @@ public struct FavoritesListView: View {
                 }
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
+            .seasonTopStrip()
+            .seasonToolbarBadge()
             .navigationTitle("Favorites")
             .navigationBarTitleDisplayMode(.inline)
             .csiGlassNavigationBar(theme: theme)

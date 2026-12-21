@@ -7,9 +7,20 @@ ASC_AUTH_ARGS=()
 if [ -n "${ASC_API_KEY:-}" ] && [ -f "$ASC_API_KEY" ]; then
     ASC_P8="${WORKSPACE:-$(pwd)}/build/ci/asc_key.p8"
     mkdir -p "$(dirname "$ASC_P8")"
-    ( umask 077 && python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["key"])' "$ASC_API_KEY" > "$ASC_P8" )
-    ASC_KEY_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["key_id"])' "$ASC_API_KEY")"
-    ASC_ISSUER_ID="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["issuer_id"])' "$ASC_API_KEY")"
+    # strict=False: the key pasted into Jenkins may keep real line breaks inside the "key" string.
+    ASC_FIELDS="$(umask 077 && python3 - "$ASC_API_KEY" "$ASC_P8" <<'PY'
+import json, sys
+with open(sys.argv[1]) as handle:
+    data = json.loads(handle.read(), strict=False)
+missing = [name for name in ("key", "key_id", "issuer_id") if not str(data.get(name, "")).strip()]
+if missing:
+    sys.exit("App Store Connect key credential is missing: " + ", ".join(missing))
+with open(sys.argv[2], "w") as out:
+    out.write(data["key"].strip() + "\n")
+print(data["key_id"].strip(), data["issuer_id"].strip())
+PY
+)" || { echo "App Store Connect: could not read the API key credential" >&2; exit 1; }
+    read -r ASC_KEY_ID ASC_ISSUER_ID <<< "$ASC_FIELDS"
     ASC_AUTH_ARGS=(-authenticationKeyPath "$ASC_P8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
     echo "App Store Connect: signing in with API key $ASC_KEY_ID"
 else

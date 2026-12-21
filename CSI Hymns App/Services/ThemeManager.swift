@@ -96,7 +96,8 @@ public final class ThemeManager {
     }
     
     public var accentColor: Color {
-        isChristmas ? ChristmasColors.christmasRed : selectedAccent.color
+        if let season = seasonTokens { return season.accent }
+        return isChristmas ? ChristmasColors.christmasRed : selectedAccent.color
     }
     
     private var isChristmas: Bool {
@@ -155,6 +156,7 @@ public final class ThemeManager {
     // MARK: - Semantic Color Tokens
     
     public var backgroundColor: Color {
+        if let season = seasonTokens { return season.background }
         switch paletteTheme {
         case .light:
             return isChristmas ? ChristmasColors.lightBackground : Color(hex: "F4F6F9")
@@ -168,6 +170,7 @@ public final class ThemeManager {
     }
     
     public var secondaryBackgroundColor: Color {
+        if let season = seasonTokens { return season.secondaryBackground }
         switch paletteTheme {
         case .light:
             return isChristmas ? ChristmasColors.lightSurface : Color(hex: "FFFFFF")
@@ -181,6 +184,7 @@ public final class ThemeManager {
     }
     
     public var cardBackground: Color {
+        if let season = seasonTokens { return season.card }
         switch paletteTheme {
         case .light:
             return isChristmas ? ChristmasColors.snowWhite : Color(hex: "FFFFFF")
@@ -194,6 +198,7 @@ public final class ThemeManager {
     }
     
     public var cardStroke: Color {
+        if let season = seasonTokens { return season.cardStroke }
         switch paletteTheme {
         case .light:
             return Color.black.opacity(0.06)
@@ -207,6 +212,7 @@ public final class ThemeManager {
     }
     
     public var textPrimary: Color {
+        if let season = seasonTokens { return season.textPrimary }
         switch paletteTheme {
         case .light:
             return Color(hex: "1F2937")
@@ -216,6 +222,7 @@ public final class ThemeManager {
     }
     
     public var textSecondary: Color {
+        if let season = seasonTokens { return season.textSecondary }
         switch paletteTheme {
         case .light:
             return Color(hex: "4B5563")
@@ -242,6 +249,7 @@ public final class ThemeManager {
     }
     
     public var backgroundGradient: LinearGradient {
+        if let season = seasonTokens { return season.gradient }
         switch paletteTheme {
         case .light:
             return LinearGradient(

@@ -99,6 +99,52 @@ struct FestiveStarLanternIcon: View {
     }
 }
 
+/// The Order of Service book: a cross on the cover glows, the book bobs gently, the ribbon
+/// marker swings and a sparkle twinkles at the corner.
+struct FestiveServiceBookIcon: View {
+    let tint: Color, accent: Color, size: CGFloat, animate: Bool
+    private static let ribbon = Color(hex: "D6493D"), spark = Color(hex: "F2C14E")
+
+    var body: some View {
+        IconCanvas(size: size, viewBox: 36, period: 3.2, animate: animate) { ctx, phase in
+            let wave = sin(phase * 2 * .pi)
+            var c = ctx
+            c.translateBy(x: 0, y: animate ? 1.1 * wave : 0)
+            c.stroke(Path(roundedRect: CGRect(x: 7, y: 3, width: 21, height: 25), cornerRadius: 3), with: .color(tint),
+                     style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+            var spine = Path(); spine.move(to: p(11.5, 3.8)); spine.addLine(to: p(11.5, 27.2))
+            c.stroke(spine, with: .color(tint.opacity(0.55)), lineWidth: 1.4)
+            var pages = Path(); pages.move(to: p(10, 31)); pages.addLine(to: p(27, 31))
+            c.stroke(pages, with: .color(tint.opacity(0.4)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+
+            let glow = animate ? 0.5 + 0.5 * (0.5 + 0.5 * sin((phase * 2 - 0.25) * 2 * .pi)) : 1
+            c.fill(Path(ellipseIn: CGRect(x: 12.5, y: 5, width: 14, height: 14)), with: .color(Self.spark.opacity(0.28 * glow)))
+            var cross = Path()
+            cross.move(to: p(19.5, 6.5)); cross.addLine(to: p(19.5, 16.5))
+            cross.move(to: p(15.5, 10.2)); cross.addLine(to: p(23.5, 10.2))
+            c.stroke(cross, with: .color(accent.opacity(0.55 + 0.45 * glow)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+            var lines = Path()
+            lines.move(to: p(15, 21)); lines.addLine(to: p(24, 21))
+            lines.move(to: p(16.5, 24)); lines.addLine(to: p(22.5, 24))
+            c.stroke(lines, with: .color(tint.opacity(0.55)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+
+            var ribbon = c
+            ribbon.translateBy(x: 23.5, y: 27.5); ribbon.rotate(by: .degrees(animate ? 9 * sin(phase * 2 * .pi + 1) : 0))
+            var tail = Path()
+            tail.move(to: p(-1.5, 0)); tail.addLine(to: p(1.5, 0)); tail.addLine(to: p(1.5, 6.5))
+            tail.addLine(to: p(0, 5)); tail.addLine(to: p(-1.5, 6.5)); tail.closeSubpath()
+            ribbon.fill(tail, with: .color(Self.ribbon))
+
+            if animate, phase > 0.5 {
+                let t = (phase - 0.5) / 0.5, a = sin(t * .pi), r = 1 + 2.4 * a
+                var star = Path()
+                star.move(to: p(31, 5 - r)); star.addLine(to: p(31, 5 + r)); star.move(to: p(31 - r, 5)); star.addLine(to: p(31 + r, 5))
+                ctx.stroke(star, with: .color(Self.spark.opacity(a)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+            }
+        }
+    }
+}
+
 /// A Christmas tree with bulbs that blink.
 struct FestiveTreeIcon: View {
     let leaf: Color, size: CGFloat, animate: Bool

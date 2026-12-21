@@ -300,24 +300,28 @@ private struct FestiveHome: View {
             .padding(.horizontal, 4).padding(.top, compact ? 8 : 4)
             .festiveEntrance(4, enabled: !entrancesDone)
 
-            HStack(spacing: 12) {
-                BigCollectionCard(title: "Hymns", subtitle: "CSI hymn book", footer: "Kannada Sangeetha",
-                                  tint: palette.pineBackground, index: 5, minHeight: compact ? 112 : 128, entrance: !entrancesDone) {
+            HStack(spacing: 10) {
+                BigCollectionCard(title: "Hymns", subtitle: "CSI hymn book",
+                                  tint: palette.pineBackground, index: 5, minHeight: compact ? 112 : 136, entrance: !entrancesDone) {
                     open(.csi, tab: 0)
                 } icon: { FestiveHymnBookIcon(tint: palette.pine, leaf: palette.hollyLeaf, size: 31, animate: ambience.level != .off) }
-                BigCollectionCard(title: "Keerthane", subtitle: "ಕೀರ್ತನೆಗಳು", footer: "Kannada Sankeerthane",
-                                  tint: palette.iceBackground, index: 6, minHeight: compact ? 112 : 128, entrance: !entrancesDone) {
+                BigCollectionCard(title: "Keerthane", subtitle: "ಕೀರ್ತನೆಗಳು",
+                                  tint: palette.iceBackground, index: 6, minHeight: compact ? 112 : 136, entrance: !entrancesDone) {
                     open(.csi, tab: 1)
                 } icon: { FestiveStarLanternIcon(tint: palette.ice, size: 34, animate: ambience.level != .off) }
+                BigCollectionCard(title: "Order of Service", subtitle: "ಆರಾಧನಾ ಕ್ರಮ",
+                                  tint: palette.gold.opacity(0.15), index: 7, minHeight: compact ? 112 : 136, entrance: !entrancesDone) {
+                    open(.csi, tab: 2)
+                } icon: { FestiveServiceBookIcon(tint: palette.gold, accent: palette.ink, size: 31, animate: ambience.level != .off) }
             }
 
             NavigationLink(destination: ChristmasCarolsListView()) { carolsCard }
                 .buttonStyle(FestivePressStyle())
-                .festiveEntrance(7, enabled: !entrancesDone)
+                .festiveEntrance(8, enabled: !entrancesDone)
 
             Button { open(.mt, tab: 0) } label: { mtRow }
                 .buttonStyle(FestivePressStyle())
-                .festiveEntrance(8, enabled: !entrancesDone)
+                .festiveEntrance(9, enabled: !entrancesDone)
         }
     }
 
@@ -430,7 +434,7 @@ private struct FestiveHome: View {
 // MARK: - Cards
 
 private struct BigCollectionCard<Icon: View>: View {
-    let title: String, subtitle: String, footer: String
+    let title: String, subtitle: String
     let tint: Color
     let index: Int
     var minHeight: CGFloat = 128
@@ -443,27 +447,28 @@ private struct BigCollectionCard<Icon: View>: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 icon()
-                    .frame(width: 48, height: 48)
-                    .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(tint))
+                    .frame(width: 44, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint))
                 Spacer(minLength: 6)
-                Text(title).font(.festiveSerif(22)).foregroundStyle(palette.ink)
-                Text(subtitle).font(.system(size: 12.5)).foregroundStyle(palette.inkMuted).padding(.top, 4)
-                Spacer().frame(height: 8)
+                // Two lines reserved so the three cards line up even when only one title wraps.
+                Text(title).font(.festiveSerif(18)).foregroundStyle(palette.ink)
+                    .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(subtitle).font(.system(size: 11.5)).foregroundStyle(palette.inkMuted)
+                    .lineLimit(1).minimumScaleFactor(0.75).padding(.top, 3)
                 HStack {
-                    // Shrinks on narrow phones so both big cards keep the same height.
-                    Text(footer).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.gold)
-                        .lineLimit(1).minimumScaleFactor(0.65)
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 0)
                     Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold)).foregroundStyle(palette.gold)
                 }
+                .padding(.top, 6)
             }
-            .padding(.horizontal, 14).padding(.top, 13).padding(.bottom, 11)
+            .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 10)
             .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
             .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(LinearGradient(colors: [tint, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.75)))
             )
-            .festiveGlass(cornerRadius: 24)
+            .festiveGlass(cornerRadius: 22)
         }
         .buttonStyle(FestivePressStyle())
         .festiveEntrance(index, enabled: entrance)

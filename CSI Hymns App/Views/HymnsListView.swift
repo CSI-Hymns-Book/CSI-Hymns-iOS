@@ -7,7 +7,13 @@ import UIKit
 public final class HymnsListViewModel {
     public var searchQuery = ""
     public var selectedOrder: OrderMode = .number
-    public var hymns: [Hymn] = []
+    public var hymns: [Hymn] = [] {
+        didSet { prepareSearchIndex() }
+    }
+    /// Prepared once per song list, in the background, so searching while someone speaks stays instant.
+    @ObservationIgnored private var searchIndex: HymnSearchIndex?
+    @ObservationIgnored private var searchIndexTask: Task<Void, Never>?
+    @ObservationIgnored private var songListVersion = 0
     public var isLoading = false
     public enum AppSection {
         case hymns
@@ -242,17 +248,11 @@ public final class HymnsListViewModel {
     
     /// Filters and sorts hymns based on user selections.
     public var filteredHymns: [Hymn] {
-        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let source = hymns
-        
-        var results = source
-        if !query.isEmpty {
-            results = source.filter { hymn in
-                hymn.title.lowercased().contains(query) ||
-                String(hymn.number).contains(query) ||
-                hymn.signature.lowercased().contains(query)
-            }
+        // A search shows the best matches first, whatever the chosen order.
+        if let ranked = currentSearchIndex().search(searchQuery) {
+            return ranked
         }
+        let results = hymns
         
         switch selectedOrder {
         case .number:
@@ -262,6 +262,27 @@ public final class HymnsListViewModel {
         case .alphabetical:
             return results.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
         }
+    }
+    
+    private func prepareSearchIndex() {
+        searchIndex = nil
+        songListVersion += 1
+        let version = songListVersion
+        let songs = hymns
+        searchIndexTask?.cancel()
+        searchIndexTask = Task { [weak self] in
+            let index = await Task.detached(priority: .userInitiated) { HymnSearchIndex(hymns: songs) }.value
+            guard let self, !Task.isCancelled, self.songListVersion == version else { return }
+            self.searchIndex = index
+        }
+    }
+    
+    /// The prepared index, or one built now if a search comes before the background one is done.
+    private func currentSearchIndex() -> HymnSearchIndex {
+        if let searchIndex { return searchIndex }
+        let index = HymnSearchIndex(hymns: hymns)
+        searchIndex = index
+        return index
     }
     
     /// Groups hymns by their time signature meter keys, splitting multi-meter signatures.
@@ -419,6 +440,8 @@ public struct HymnsListView: View {
                     .festiveFrameIf(festive)
                 }
                 .ignoresSafeArea(.keyboard, edges: .bottom)
+                .seasonTopStrip()
+                .seasonToolbarBadge()
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .csiGlassNavigationBar(theme: theme)
@@ -522,9 +545,10 @@ public struct HymnsListView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(theme.textSecondary)
             
-            TextField("Search (Number, Title, Meter)...", text: $viewModel.searchQuery)
+            TextField("Number, title, meter or lyrics", text: $viewModel.searchQuery)
                 .foregroundColor(theme.textPrimary)
                 .accentColor(theme.textPrimary)
+                .textInputAutocapitalization(.never)
             
             if !viewModel.searchQuery.isEmpty {
                 Button {
@@ -534,6 +558,8 @@ public struct HymnsListView: View {
                         .foregroundColor(theme.textSecondary)
                 }
             }
+            
+            VoiceSearchButton(text: $viewModel.searchQuery, tint: theme.textSecondary)
         }
         .padding(12)
         .modifier(SearchGlass(festive: festive))

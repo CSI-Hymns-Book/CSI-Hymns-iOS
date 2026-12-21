@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents a bilingual hymn or keerthane song entity.
-public struct Hymn: Codable, Identifiable, Hashable {
+public struct Hymn: Codable, Identifiable, Hashable, Sendable {
     public var id: String { "\(type)_\(number)" }
     
     public let number: Int

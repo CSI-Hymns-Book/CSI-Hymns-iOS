@@ -32,6 +32,10 @@ public struct RemoteAppConfig: Sendable {
     public var presenterModeEnabled: Bool?
     /// Bumped by an admin to make every device re-download MIDI tunes and the tune list.
     public var midiRefreshVersion: String?
+    /// Lent-to-Pentecost theme: "auto", "off" or a season name to force (see SeasonMode).
+    public var seasonMode: String?
+    /// Bumped by an admin to switch the season theme back on for users who turned it off.
+    public var seasonForcePushVersion: Int?
     
     public var parsedMidiHymns: Set<String> {
         Self.parseMeters(midiHymnsRanges)
@@ -111,6 +115,8 @@ public struct RemoteAppConfig: Sendable {
         merged.masterRootPasscode = masterRootPasscode ?? previous.masterRootPasscode
         merged.presenterModeEnabled = presenterModeEnabled ?? previous.presenterModeEnabled
         merged.midiRefreshVersion = midiRefreshVersion ?? previous.midiRefreshVersion
+        merged.seasonMode = seasonMode ?? previous.seasonMode
+        merged.seasonForcePushVersion = seasonForcePushVersion ?? previous.seasonForcePushVersion
         return merged
     }
 }
@@ -141,6 +147,20 @@ public enum AppConfigKeys {
     public static let presenterModeEnabled = "presenter_mode_enabled"
     public static let masterRootPasscode = "master_root_passcode"
     public static let midiRefreshVersion = "midi_refresh_version"
+    /// Bumped by an admin to force the server's Christmas value onto every phone once.
+    public static let christmasForcePushVersion = "christmas_force_push_version"
+    public static let seasonMode = "season_mode"
+    public static let seasonForcePushVersion = "season_force_push_version"
+
+    /// Every key `AppConfigService.refresh()` asks the server for.
+    public static let fetched: [String] = [
+        isChristmasTime, forceUpdateEnabled, forceUpdateMinVersion, forceUpdateMinBuildNumber,
+        forceUpdateMessage, forceUpdateAndroidStoreUrl, forceUpdateIosStoreUrl, castEnabled, castAppId,
+        castReceiverUrl, pageFlipVisible, adminEmails, githubMidiToken, githubToken, isMangaloreHymnsEnabled,
+        midiHymnsRanges, midiKeerthanesRanges, disableOggFallback, audioBackupUrl, isAdyenEnabled,
+        isRazorpayEnabled, paymentsEnabled, masterRootPasscode, presenterModeEnabled, midiRefreshVersion,
+        seasonMode, seasonForcePushVersion,
+    ]
 }
 
 @MainActor
@@ -161,33 +181,7 @@ public final class AppConfigService {
     public func refresh() async {
         #if canImport(Supabase)
         do {
-            let keys = [
-                AppConfigKeys.isChristmasTime,
-                AppConfigKeys.forceUpdateEnabled,
-                AppConfigKeys.forceUpdateMinVersion,
-                AppConfigKeys.forceUpdateMinBuildNumber,
-                AppConfigKeys.forceUpdateMessage,
-                AppConfigKeys.forceUpdateAndroidStoreUrl,
-                AppConfigKeys.forceUpdateIosStoreUrl,
-                AppConfigKeys.castEnabled,
-                AppConfigKeys.castAppId,
-                AppConfigKeys.castReceiverUrl,
-                AppConfigKeys.pageFlipVisible,
-                AppConfigKeys.adminEmails,
-                AppConfigKeys.githubMidiToken,
-                AppConfigKeys.githubToken,
-                AppConfigKeys.isMangaloreHymnsEnabled,
-                AppConfigKeys.midiHymnsRanges,
-                AppConfigKeys.midiKeerthanesRanges,
-                AppConfigKeys.disableOggFallback,
-                AppConfigKeys.audioBackupUrl,
-                AppConfigKeys.isAdyenEnabled,
-                AppConfigKeys.isRazorpayEnabled,
-                AppConfigKeys.paymentsEnabled,
-                AppConfigKeys.masterRootPasscode,
-                AppConfigKeys.presenterModeEnabled,
-                AppConfigKeys.midiRefreshVersion
-            ]
+            let keys = AppConfigKeys.fetched
             
             let rows: [AppConfigRow] = try await SupabaseService.instance.client
                 .from("app_config")
@@ -229,12 +223,15 @@ public final class AppConfigService {
             next.masterRootPasscode = nonEmpty(dict[AppConfigKeys.masterRootPasscode]?.stringValue)
             next.presenterModeEnabled = dict[AppConfigKeys.presenterModeEnabled]?.boolValue
             next.midiRefreshVersion = nonEmpty(dict[AppConfigKeys.midiRefreshVersion]?.stringValue)
+            next.seasonMode = SeasonConfig.parseText(dict[AppConfigKeys.seasonMode]?.stringValue)
+            next.seasonForcePushVersion = SeasonConfig.parseWholeNumber(dict[AppConfigKeys.seasonForcePushVersion]?.stringValue)
 
             let previous = config
             next = next.coalescing(previous)
             config = next
             isLoaded = true
             persistCache(next)
+            SeasonService.shared.applyForcePush(serverVersion: next.seasonForcePushVersion)
             print("AppConfigService: fetched rows=\(rows.count) mangalore=\(String(describing: next.isMangaloreHymnsEnabled))")
             
             if let passcode = next.masterRootPasscode {
@@ -305,7 +302,7 @@ public final class AppConfigService {
         next.forceUpdateIosStoreUrl = dict["force_update_ios_store_url"] as? String
         next.presenterModeEnabled = dict["presenter_mode_enabled"] as? Bool
         next.midiRefreshVersion = dict["midi_refresh_version"] as? String
-        config = next
+        config = next.withSeasonCache(dict)
     }
     
     private func persistCache(_ config: RemoteAppConfig) {
@@ -325,6 +322,7 @@ public final class AppConfigService {
         if let v = config.forceUpdateIosStoreUrl { dict["force_update_ios_store_url"] = v }
         if let v = config.presenterModeEnabled { dict["presenter_mode_enabled"] = v }
         if let v = config.midiRefreshVersion { dict["midi_refresh_version"] = v }
+        dict.merge(config.seasonCacheEntries) { _, new in new }
         if let data = try? JSONSerialization.data(withJSONObject: dict) {
             UserDefaults.standard.set(data, forKey: Self.cacheKey)
         }

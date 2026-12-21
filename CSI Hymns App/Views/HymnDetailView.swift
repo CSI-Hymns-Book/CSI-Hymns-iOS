@@ -130,6 +130,9 @@ public struct HymnDetailView: View {
                         .ignoresSafeArea()
                 }
                 
+                // Season reader wash (draws nothing outside the season).
+                if !festive { SeasonReaderWash() }
+                
                 if isLandscape {
                     HStack(spacing: 0) {
                         // Left Column: Lyrics (always maximum space)

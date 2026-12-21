@@ -20,8 +20,8 @@ pipeline {
     parameters {
         choice(
             name: 'BRANCH',
-            choices: ['main', 'dev'],
-            description: 'Git branch to build (main by default: dev has no Jenkinsfile yet; the job SCM branch is */${BRANCH})'
+            choices: ['dev', 'main'],
+            description: 'Git branch to build (dev = testing, main = release; the job SCM branch is */${BRANCH})'
         )
         string(
             name: 'BUILD_NUMBER_OVERRIDE',
@@ -37,7 +37,7 @@ pipeline {
         booleanParam(
             name: 'RUN_TESTS',
             defaultValue: true,
-            description: 'Run the swiftc logic checks in scripts/ (seconds, no simulator)'
+            description: 'Run the swiftc logic checks in scripts/ and the XCTest unit tests (simulator, a few minutes)'
         )
         booleanParam(
             name: 'DEPLOY_APP_STORE',
